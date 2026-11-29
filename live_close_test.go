@@ -12,8 +12,7 @@ import (
 // open rolls it back first, though SESSION.COMMIT_AT_END is ON, so
 // another session sees none of its rows: of the native Close, and of the
 // database/sql driver's connection discarded with a Tx never committed
-// [DESIGN] D2 [PROTOCOL Terminate 'X']. Regression test: closing
-// terminated at once, and the server committed the transaction.
+// [DESIGN] D2 [PROTOCOL Terminate 'X'].
 func TestLiveCloseRollsBack(t *testing.T) {
 	t.Parallel()
 

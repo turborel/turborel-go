@@ -196,30 +196,41 @@ func (c *Conn) loseBy(failure *Error) *Error {
 	return failure
 }
 
-// Close ends the connection. With a transaction open it rolls it back
-// first, whatever SESSION.COMMIT_AT_END says, so closing never commits
-// [CLIENT Connecting]; then it terminates the session, as Terminate does.
-// A ROLLBACK that fails, or a connection lost before or by it, is not
-// Close's failure: its stream is closed all the same.
+// Close ends the connection, never committing [CLIENT Connecting]. With
+// a transaction open it rolls it back first, whatever
+// SESSION.COMMIT_AT_END says, then terminates the session, as Terminate
+// does. A ROLLBACK refused with the transaction still open is not
+// followed by Terminate, which would commit it: the stream is closed, the
+// server rolling back a session whose connection ends otherwise, and
+// Close gives the ROLLBACK's failure. A connection lost, before the
+// ROLLBACK or by it, is closed with no failure given.
 func (c *Conn) Close() error {
 	return c.closeWithin(context.Background())
 }
 
 // closeWithin is Close, its ROLLBACK cancelled as ctx is done.
 func (c *Conn) closeWithin(ctx context.Context) error {
+	var refused error
+
 	if c.lost == nil && c.active {
-		_, _ = c.Query(ctx, rollbackStatement) // Its failure leaves the session to end below.
+		_, refused = c.Query(ctx, rollbackStatement)
+	}
+
+	if c.lost == nil && !c.active {
+		return c.Terminate()
 	}
 
 	if c.lost == nil {
-		return c.Terminate()
+		c.lost = broken("the connection was closed, its transaction left to the server to roll back")
+	} else {
+		refused = nil // A connection lost: the server rolls its session back.
 	}
 
 	if err := c.stream.Close(); err != nil && !errors.Is(err, net.ErrClosed) {
 		return ioFailed("close", err)
 	}
 
-	return nil
+	return refused
 }
 
 // Terminate ends the session, its transaction as SESSION.COMMIT_AT_END

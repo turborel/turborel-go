@@ -137,8 +137,10 @@ program's that takes deadlines, it waits at most the read timeout, else
 60 seconds; over a stream that takes none, as its maker set it. `Close`
 ends the connection without committing: a transaction open is rolled
 back first, whatever SESSION.COMMIT_AT_END says, then the session is
-terminated. A ROLLBACK that fails, or a connection already lost, still
-closes it.
+terminated. A ROLLBACK refused with the transaction still open is
+followed by no Terminate, which would commit it: the connection is
+closed, the server rolling the session back, and `Close` gives the
+refusal. A connection already lost is closed with no failure.
 
 A statement a connection runs is cancelled from another goroutine by
 its `Canceller`, over a connection of its own: `Cancel` gives up after
