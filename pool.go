@@ -181,22 +181,17 @@ func (p *Pool) unmade() {
 // one, waiting for a connection to come back until deadline; connections
 // gone stale closed on the way.
 func (p *Pool) next(ctx context.Context, deadline time.Time) (idleConn, bool, error) {
+	var stale []*Conn
+
+	defer func() { closeAll(ctx, stale) }() // Closed once the lock is given up, as each terminates its session.
 	p.mu.Lock()
 	defer p.mu.Unlock()
 
 	for {
 		now := time.Now()
 
-		for len(p.idle) > 0 {
-			idle := p.idle[len(p.idle)-1]
-			p.idle = p.idle[:len(p.idle)-1]
-
-			if p.fresh(idle, now) {
-				return idle, false, nil
-			}
-
-			_ = idle.conn.Close() // A connection gone stale is closed; its closing's failure changes nothing.
-			p.made = max(p.made-1, 0)
+		if idle, ok := p.takeIdle(now, &stale); ok {
+			return idle, false, nil
 		}
 
 		if p.made < p.config.Max {
@@ -236,7 +231,7 @@ func (p *Pool) next(ctx context.Context, deadline time.Time) (idleConn, bool, er
 // else nil, the connection closed and its place given up.
 func (p *Pool) checked(ctx context.Context, idle idleConn) *Pooled {
 	if p.config.Check && answers(ctx, idle.conn) != nil {
-		_ = idle.conn.Close() // A connection that does not answer is closed.
+		_ = idle.conn.closeWithin(ctx) // A connection that does not answer is closed.
 		p.unmade()
 
 		return nil
@@ -272,16 +267,46 @@ func (p *Pooled) Release() {
 	kept := !lived && reset(context.Background(), c, pool.config.Reset) == nil
 
 	pool.mu.Lock()
-	defer pool.mu.Unlock()
 
-	if kept && len(pool.idle) < pool.config.MaxIdle {
+	kept = kept && len(pool.idle) < pool.config.MaxIdle
+	if kept {
 		pool.idle = append(pool.idle, idleConn{conn: c, made: p.made, since: time.Now()})
 	} else {
-		_ = c.Close() // A connection not kept is closed.
 		pool.made = max(pool.made-1, 0)
 	}
 
 	pool.signal()
+	pool.mu.Unlock()
+
+	if !kept {
+		_ = c.Close() // A connection not kept is closed, its transaction rolled back; its failure changes nothing.
+	}
+}
+
+// takeIdle takes the newest idle connection still fresh at now, under
+// the pool's lock; each gone stale on the way is given up, added to stale
+// to close once the lock is.
+func (p *Pool) takeIdle(now time.Time, stale *[]*Conn) (idleConn, bool) {
+	for len(p.idle) > 0 {
+		idle := p.idle[len(p.idle)-1]
+		p.idle = p.idle[:len(p.idle)-1]
+
+		if p.fresh(idle, now) {
+			return idle, true
+		}
+
+		*stale = append(*stale, idle.conn)
+		p.made = max(p.made-1, 0)
+	}
+
+	return idleConn{}, false
+}
+
+// closeAll closes each of conns, their failures changing nothing.
+func closeAll(ctx context.Context, conns []*Conn) {
+	for _, c := range conns {
+		_ = c.closeWithin(ctx)
+	}
 }
 
 // answers checks that c answers: by Ping, granted ping; else by ROLLBACK,

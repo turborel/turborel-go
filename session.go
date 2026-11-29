@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"net"
 	"strings"
 	"time"
 )
@@ -195,14 +196,26 @@ func (c *Conn) loseBy(failure *Error) *Error {
 	return failure
 }
 
-// Close closes the connection at once, with no Terminate: the server
-// ends the session as it would a client gone.
+// Close ends the connection. With a transaction open it rolls it back
+// first, whatever SESSION.COMMIT_AT_END says, so closing never commits
+// [CLIENT Connecting]; then it terminates the session, as Terminate does.
+// A ROLLBACK that fails, or a connection lost before or by it, is not
+// Close's failure: its stream is closed all the same.
 func (c *Conn) Close() error {
-	if c.lost == nil {
-		c.lost = broken("the connection was closed")
+	return c.closeWithin(context.Background())
+}
+
+// closeWithin is Close, its ROLLBACK cancelled as ctx is done.
+func (c *Conn) closeWithin(ctx context.Context) error {
+	if c.lost == nil && c.active {
+		_, _ = c.Query(ctx, rollbackStatement) // Its failure leaves the session to end below.
 	}
 
-	if err := c.stream.Close(); err != nil {
+	if c.lost == nil {
+		return c.Terminate()
+	}
+
+	if err := c.stream.Close(); err != nil && !errors.Is(err, net.ErrClosed) {
 		return ioFailed("close", err)
 	}
 

@@ -58,9 +58,9 @@ The same in every driver; the status of each row is in its table.
 | Part | Rows |
 |---|---|
 | The protocol | 276 |
-| The client library | 102 |
+| The client library | 103 |
 | Settings, pipelines and pools | 82 |
-| All but the standard API | 460 |
+| All but the standard API | 461 |
 
 ---
 
@@ -626,6 +626,7 @@ From `doc/client/02-library.md`, The Client Library.
 | C-CONN-12 | TLS trusting a file's authorities, the platform's, or both; SSL_CERT_FILE and SSL_CERT_DIR | `[CLIENT Connecting]` | done |
 | C-CONN-13 | The server's product and the session's authorization identifier, as Ready told them | `[CLIENT Connecting]` | done |
 | C-CONN-14 | Terminate: the transaction as SESSION.COMMIT_AT_END says, a failing commit's failure given, a Notice or Status before it read past; on a stream that bounds itself waiting at most the read timeout, else 60 seconds; on a stream given to `open`, as its maker set it | `[CLIENT Connecting]` | done |
+| C-CONN-15 | Closing a connection with a transaction open rolls it back first (ROLLBACK, then Terminate), whatever SESSION.COMMIT_AT_END says, as the language's database API expects; an ODBC SQLDisconnect with a manual-commit transaction open is refused, SQLSTATE 25000, and the connection kept | `[CLIENT Connecting]` | done |
 
 ### Timeouts
 

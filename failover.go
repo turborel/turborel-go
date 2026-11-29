@@ -210,7 +210,7 @@ func (s *Settings) attempt(ctx context.Context, host Host, target Target) (*Conn
 	}
 
 	if err := s.ofRole(ctx, c); err != nil {
-		_ = c.Close() // A server not of the role asked is left.
+		_ = c.closeWithin(ctx) // A server not of the role asked is left.
 
 		return nil, err
 	}

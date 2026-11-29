@@ -27,7 +27,8 @@ turborel-client, does: TCP, Unix sockets and Windows named pipes, TLS,
 SCRAM-SHA-256 and SCRAM-SHA-256-PLUS, prepared statements and cursors,
 large objects, bulk copy, by row or by column, import and export, settings from a URI, the
 environment and service and password files, several servers, pipelines
-and pools, and the routine debugger *(extension)*, which drives the
+and pools, a connection closed never committing its open transaction,
+and the routine debugger *(extension)*, which drives the
 routines another connection runs.
 
 The driver is built in milestones, M0 to M8.

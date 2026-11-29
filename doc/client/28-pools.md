@@ -56,7 +56,8 @@ one pipeline of ROLLBACK, a Close and Deallocate of each statement it
 prepared, SET SESSION AUTHORIZATION and SET SCHEMA of its login, SET
 TIME ZONE LOCAL and the `Reset` statements; a connection of more than
 `ResetMostStatements` prepared is closed. Autocommit is off after. A
-connection lost or failing its reset, or beyond `MaxIdle`, is closed.
+connection lost or failing its reset, or beyond `MaxIdle`, is closed, a
+transaction open rolled back first, as `Close` does.
 The check is Ping where granted, else ROLLBACK. Each check and reset
 waits at most `ResetWithin`, or the connection's own read timeout if
 shorter. `Release` again does nothing.

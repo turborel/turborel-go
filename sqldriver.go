@@ -121,13 +121,10 @@ func (c *sqlConn) PrepareContext(ctx context.Context, query string) (driver.Stmt
 	return &sqlStmt{conn: c, st: st}, nil
 }
 
-// Close ends the session.
+// Close ends the session, as the native Close does: an open transaction
+// rolled back first, as database/sql discards a connection too.
 func (c *sqlConn) Close() error {
-	if c.conn.IsLost() {
-		return nil
-	}
-
-	return c.conn.Terminate()
+	return c.conn.Close()
 }
 
 // Begin begins a transaction.

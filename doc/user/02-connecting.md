@@ -135,7 +135,10 @@ constraint not satisfied (SQLSTATE 40002), rolls the transaction back and
 is given. On a connection the driver made, or over a stream of the
 program's that takes deadlines, it waits at most the read timeout, else
 60 seconds; over a stream that takes none, as its maker set it. `Close`
-closes the connection at once.
+ends the connection without committing: a transaction open is rolled
+back first, whatever SESSION.COMMIT_AT_END says, then the session is
+terminated. A ROLLBACK that fails, or a connection already lost, still
+closes it.
 
 A statement a connection runs is cancelled from another goroutine by
 its `Canceller`, over a connection of its own: `Cancel` gives up after

@@ -99,7 +99,11 @@ done while a call waits gives the call up, the connection lost.
 server's replies until it closes, past a Notice or Status, an Error's
 failure given; on a stream that takes deadlines, `Open`'s too, it waits
 at most the read timeout, else 60 seconds, and on one that takes none,
-as its maker set it. `Close` closes at once. A `Canceller` cancels the statement the connection runs, from
+as its maker set it. `Close` ends the connection: with a transaction
+open, it sends ROLLBACK first, whatever SESSION.COMMIT_AT_END says, so
+closing never commits, then terminates the session as `Terminate` does;
+a ROLLBACK that fails, or a connection lost, still closes its stream. A
+pool closes the connections it does not keep so. A `Canceller` cancels the statement the connection runs, from
 another goroutine. Neither a `Password`, a `Scram` nor a `Canceller`
 shows its secret in its string.
 

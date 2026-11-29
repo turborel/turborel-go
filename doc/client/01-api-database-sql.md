@@ -40,6 +40,9 @@ A connection is a `driver.Conn` that is also a `ConnBeginTx`,
   read-only of `sql.TxOptions` by SET TRANSACTION: READ UNCOMMITTED, READ
   COMMITTED, REPEATABLE READ or SERIALIZABLE; another level is refused.
   `Commit` and `Rollback` send COMMIT and ROLLBACK, autocommit on again.
+  A connection `database/sql` closes or discards, a Tx never committed
+  on it, rolls its transaction back before it terminates the session,
+  so closing never commits.
 - `ExecContext` of no arguments runs the statement by Query; of
   arguments it prepares, executes and deallocates it. Its result's
   `RowsAffected` is the server's count; `LastInsertId` the last identity

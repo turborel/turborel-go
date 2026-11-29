@@ -34,9 +34,9 @@ func sqlScript(t *testing.T, sets *[]string) func(f *fake) {
 
 		sqlQueryScript(f)
 
-		for range 2 {
+		for i := range 2 {
 			*sets = append(*sets, newReader(f.expect(kindQuery), "request").str())
-			f.done(true)
+			f.done(i == 0) // SET TRANSACTION, then COMMIT, which ends it.
 		}
 
 		f.expect(kindPing)
