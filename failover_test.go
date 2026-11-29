@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"database/sql/driver"
 	"encoding/pem"
 	"errors"
 	"fmt"
@@ -357,5 +358,45 @@ func TestVerifyChain(t *testing.T) {
 
 	if _, err := Resolve(optionsOf(t, OptionUser, "u", OptionHost, "h")); err != nil {
 		t.Errorf("Resolve: %v", err)
+	}
+}
+
+// rejected serves a login the server rejects with sqlstate.
+func rejected(sqlstate string) func(f *fake) {
+	return func(f *fake) {
+		f.expect(kindHello)
+		f.failure(sqlcodeConnection, sqlstate)
+	}
+}
+
+// TestRejectedLogin connects again past a login rejected to be made
+// again.
+//
+// Verifies: [CLIENT Several servers] a login a server rejects with
+// SQLSTATE 08004, as during a database's reopen, leaves the server for
+// the next; database/sql is given it wrapping driver.ErrBadConn, so it
+// connects again, and a login refused for its credentials (28000) not
+// [DESIGN] D2 [PROTOCOL Opening a connection].
+func TestRejectedLogin(t *testing.T) {
+	t.Parallel()
+
+	next := localSettings(listen(t, rejected(sqlstateConnectionRejected)), listen(t, greeted(nil)))
+	next.TLSMode = TLSDisable
+
+	c, err := next.Connect(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_ = c.Close()
+
+	for _, state := range []string{sqlstateConnectionRejected, sqlstateInvalidAuthorization} {
+		alone := localSettings(listen(t, rejected(state)))
+		alone.TLSMode = TLSDisable
+
+		_, err := NewDBConnector(alone).Connect(context.Background())
+		if assertState(t, err, state); errors.Is(err, driver.ErrBadConn) != (state == sqlstateConnectionRejected) {
+			t.Errorf("%s: ErrBadConn %v", state, errors.Is(err, driver.ErrBadConn))
+		}
 	}
 }

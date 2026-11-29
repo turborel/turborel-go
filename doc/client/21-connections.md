@@ -115,7 +115,7 @@ shows its secret in its string.
 | SQLSTATE | When |
 |---|---|
 | 28000 | A password or SCRAM over plain TCP, refused before connecting; credentials the server refused, as a wrong password; the server's SCRAM signature false |
-| 08004 | The server refused the connection |
+| 08004 | The server refused the connection; of a login during a database's reopen, connect again: `Settings.Connect` tries the next server |
 | 08006 | SQLCODE -919: the server could not be reached, the TLS handshake failed, a wait ran out, a reply was malformed or too long, a capability not granted was needed, or the connection was lost before |
 | 08006 | SQLCODE -919, before anything is sent: an offer of more than 32 attributes, or of one whose name is not 1 to 64 bytes or whose value is longer than 1024 |
 | TB910 | SQLCODE -910: a TLS target with no TLS configuration, or a target of no kind |
