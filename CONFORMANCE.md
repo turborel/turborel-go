@@ -58,9 +58,9 @@ The same in every driver; the status of each row is in its table.
 | Part | Rows |
 |---|---|
 | The protocol | 276 |
-| The client library | 103 |
+| The client library | 104 |
 | Settings, pipelines and pools | 82 |
-| All but the standard API | 461 |
+| All but the standard API | 462 |
 
 ---
 
@@ -653,6 +653,7 @@ From `doc/client/02-library.md`, The Client Library.
 | C-RUN-7 | A transaction begun by the first statement, lasting until COMMIT or ROLLBACK | `[CLIENT Running statements]` | done |
 | C-RUN-8 | Autocommit: each statement its own transaction, by `ends`, with no COMMIT sent | `[CLIENT Running statements]` | done |
 | C-RUN-9 | A reply holding a value the client cannot take fails its statement with that value's error (SQLCODE -916, or another not of class 08); the connection goes on, the rest of the statement's replies read past first | `[CLIENT Running statements]` | done |
+| C-RUN-10 | EXPLAIN and EXPLAIN ANALYZE, of a query and of a data change, run through the standard API's query path of no parameters, giving the plan's rows; an EXPLAIN prepared is refused with SQLSTATE 42000, as the server refuses it | `[CLIENT Running statements]` | done |
 
 ### Prepared statements
 
@@ -939,4 +940,3 @@ later decision of RULES.md.
 | S-API-8 | `sql.Scanner` and `driver.Valuer` for each of the driver's value types | `[DESIGN] D2` | done |
 | S-API-9 | The native API beside it, every feature of the rows above | `[DESIGN] D2` | done |
 | S-API-10 | Every failure an `*Error`, found by `errors.As` | `[DESIGN] D2` | done |
-| S-API-11 | A query of no arguments run as direct SQL, by Query, its rows read as they come, so EXPLAIN and EXPLAIN ANALYZE, which no Prepare takes, give their plan's rows | `[DESIGN] D2` | done |
