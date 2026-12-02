@@ -72,7 +72,8 @@ func assertRefusedFinal(t *testing.T, err error) {
 	t.Helper()
 
 	failure, ok := errors.AsType[*Error](err)
-	if !ok || failure.SQLState != sqlstateRefusedFinal || failure.SQLCode != sqlcodeConnection || failure.Message != refusal {
+	if !ok || failure.SQLState != sqlstateRefusedFinal || failure.SQLCode != sqlcodeConnection ||
+		failure.Message != refusal {
 		t.Errorf("err = %v, want the refusal as sent", err)
 	}
 }
