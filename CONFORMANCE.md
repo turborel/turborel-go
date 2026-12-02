@@ -59,8 +59,8 @@ The same in every driver; the status of each row is in its table.
 |---|---|
 | The protocol | 276 |
 | The client library | 104 |
-| Settings, pipelines and pools | 82 |
-| All but the standard API | 462 |
+| Settings, pipelines and pools | 83 |
+| All but the standard API | 463 |
 
 ---
 
@@ -858,6 +858,7 @@ From `doc/client/02-library-connections.md`, Settings, Pipelines and Pools.
 | C-HOSTS-6 | `target=read-only`, a replica that follows its group | `[CLIENT Several servers]` | done |
 | C-HOSTS-7 | The role told by SERVER_READ_ONLY; of a server that does not tell it, read from INFORMATION_SCHEMA.REPLICAS | `[CLIENT Several servers]` | done |
 | C-HOSTS-8 | The role a connection's session sees | `[CLIENT Several servers]` | done |
+| C-HOSTS-9 | A refusal not to be retried (SQLSTATE 08T01), before Hello is read or in reply to it, given as the server sent it, ending the connect with no other server tried and none tried again | `[CLIENT Several servers]` | done |
 
 ### TLS by mode
 

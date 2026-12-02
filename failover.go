@@ -6,7 +6,8 @@ package turborel
 // host's name resolves to in turn, every step within the connect timeout.
 // A server reached, logged in to and of the role the settings ask is
 // kept; another is left and the next tried. No server kept, the failure
-// says why each was not.
+// says why each was not. A refusal not to be retried, SQLSTATE 08T01,
+// ends the connect at once with that failure, as the server gave it.
 
 import (
 	"context"
@@ -51,6 +52,11 @@ func shuffle[T any](items []T, seed uint64) {
 	}
 }
 
+// sqlstateRefusedFinal is the SQLSTATE of a connection refused not to
+// be made again, of class 08, connection exception, and subclass T01. No
+// other server is tried after it, and none again.
+const sqlstateRefusedFinal = "08T01"
+
 // tried is why the server at an address was not kept.
 type tried struct {
 	at      string
@@ -59,7 +65,9 @@ type tried struct {
 
 // Connect connects to the first server, of the hosts in the order the
 // settings say, that can be reached, logs the user in and is of the role
-// asked. It fails with the one server's failure, if there was one; else
+// asked. It fails with a refusal not to be retried (SQLSTATE 08T01) as
+// soon as a server gives one, no other server tried; with the one
+// server's failure, if there was one; else
 // with SQLSTATE 08001, saying why each was not kept, of the last one's
 // SQLSTATE where that was a refusal of the user (class 28); or with
 // SQLSTATE 28000 before any connection, for a channel binding required
@@ -90,7 +98,12 @@ func (s *Settings) Connect(ctx context.Context) (*Conn, error) {
 				return c, nil
 			}
 
-			all = append(all, tried{at: t.at, failure: asError(err)})
+			failure := asError(err)
+			if failure.SQLState == sqlstateRefusedFinal {
+				return nil, failure
+			}
+
+			all = append(all, tried{at: t.at, failure: failure})
 		}
 	}
 

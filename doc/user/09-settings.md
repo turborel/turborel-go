@@ -75,7 +75,10 @@ name resolves to in turn, each step within the connect timeout. A
 server that cannot be reached, refuses the user, or is not of the role
 `target` asks is passed for the next: `read-write` takes a server alone
 or its group's primary, `read-only` a replica following its group. With
-none kept, the failure names each address and why.
+none kept, the failure names each address and why. A server's refusal not
+to be retried, SQLSTATE 08T01, ends the connect at once with the
+server's own message, no other server tried and none tried again, by a
+pool or database/sql either.
 
 ```go
 options.Set(turborel.OptionTarget, "read-only")

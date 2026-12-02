@@ -267,7 +267,7 @@ func (c *Conn) needs(name string) error {
 // the mechanism must accept, or an Error.
 func (c *Conn) exchange(hello helloRequest, mechanism Mechanism) error {
 	if err := c.send(hello); err != nil {
-		return err
+		return c.refusedFirst(err)
 	}
 
 	for {
@@ -281,6 +281,25 @@ func (c *Conn) exchange(hello helloRequest, mechanism Mechanism) error {
 			return err
 		}
 	}
+}
+
+// refusedFirst gives the Error a server sent as the connection was made,
+// if one can be read once writing Hello failed with err; else err. A
+// server may refuse a connection before it reads Hello, then close, so
+// the write fails though the Error waits to be read [PROTOCOL Opening a
+// connection].
+func (c *Conn) refusedFirst(err error) error {
+	lost := c.lost
+	c.lost = nil
+
+	rep, readErr := c.receive()
+	c.lost = lost
+
+	if r, ok := rep.(errorReply); ok && readErr == nil {
+		return r.failure
+	}
+
+	return err
 }
 
 // loginStep takes one reply of the login: true once Ready has come.
