@@ -239,3 +239,13 @@ func values(args []driver.NamedValue) ([]Value, error) {
 
 	return all, nil
 }
+
+// named gives args as named values, by their places.
+func named(args []driver.Value) []driver.NamedValue {
+	all := make([]driver.NamedValue, len(args))
+	for i, a := range args {
+		all[i] = driver.NamedValue{Ordinal: i + 1, Value: a}
+	}
+
+	return all
+}

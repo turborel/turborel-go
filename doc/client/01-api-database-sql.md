@@ -47,9 +47,15 @@ A connection is a `driver.Conn` that is also a `ConnBeginTx`,
   arguments it prepares, executes and deallocates it. Its result's
   `RowsAffected` is the server's count; `LastInsertId` the last identity
   value the statement generated, if an integer.
-- `QueryContext` prepares the query and reads its rows through its
-  cursor, 1000 at a time; `Rows.Close` closes the cursor if it has more,
-  and deallocates the statement.
+- `QueryContext` of no arguments runs the query by Query, as direct
+  SQL, and reads its rows as they come, a batch at a time, the
+  connection busy with them until they end; `Rows.Close` reads past the
+  rest. A statement that is direct SQL alone, as EXPLAIN and EXPLAIN
+  ANALYZE, runs so, and gives its plan's rows. Of arguments it prepares
+  the query and reads its rows through its cursor, 1000 at a time;
+  `Rows.Close` closes the cursor if it has more, and deallocates the
+  statement. EXPLAIN with arguments is refused, 42000, as no Prepare
+  takes it.
 - A statement prepared is a `StmtExecContext` and `StmtQueryContext`.
 - `Ping` sends Ping where granted, else ROLLBACK. `ResetSession` and
   `IsValid` refuse a connection lost.

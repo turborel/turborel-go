@@ -74,6 +74,12 @@ func sqlQueryScript(f *fake) {
 	f.done(false)
 	f.expect(kindDeallocate)
 	f.done(false)
+
+	f.expect(kindQuery)
+	f.reply(kindDescription, func(w *writer) { encodeColumns(w, column) })
+	rows(1)
+	rows(2)
+	f.done(true)
 }
 
 // TestDatabaseSQLFlow runs database/sql's calls against a scripted
@@ -82,8 +88,10 @@ func sqlQueryScript(f *fake) {
 // Verifies: [DESIGN] D2 sql.OpenDB of a connector of
 // settings; Exec of no arguments by Query, of arguments by
 // a statement prepared, executed and deallocated, its rows affected and
-// last identity value; a query read through its cursor, a batch at a
-// time, closed if left before its last row; a transaction's isolation
+// last identity value; a query of arguments read through its cursor, a
+// batch at a time, closed if left before its last row; one of none by
+// Query, as direct SQL, its rest read past as it is closed
+// [PROTOCOL Query 'Q']; a transaction's isolation
 // level and read-only set by SET TRANSACTION, then committed; a named
 // argument refused before anything is sent; Ping; Close ends the
 // session.
@@ -167,13 +175,14 @@ func assertSQLRows(t *testing.T, db *sql.DB) {
 	}
 
 	assertLeftRows(t, db)
+	assertDirectRows(t, db)
 }
 
 // assertLeftRows reads the first of a query's rows, and closes it.
 func assertLeftRows(t *testing.T, db *sql.DB) {
 	t.Helper()
 
-	left, err := db.QueryContext(context.Background(), "SELECT")
+	left, err := db.QueryContext(context.Background(), "SELECT ?", 1)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -186,6 +195,28 @@ func assertLeftRows(t *testing.T, db *sql.DB) {
 
 	if !left.Next() || left.Err() != nil {
 		t.Error("a query left before its last row")
+	}
+}
+
+// assertDirectRows reads the first row of a query of no arguments, run
+// by Query, and closes it, the rest read past.
+func assertDirectRows(t *testing.T, db *sql.DB) {
+	t.Helper()
+
+	direct, err := db.QueryContext(context.Background(), "EXPLAIN SELECT")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	defer func() {
+		if err := direct.Close(); err != nil {
+			t.Error(err)
+		}
+	}()
+
+	var n int64
+	if !direct.Next() || direct.Scan(&n) != nil || n != 1 || direct.Err() != nil {
+		t.Errorf("a query of no arguments gave %d, %v", n, direct.Err())
 	}
 }
 

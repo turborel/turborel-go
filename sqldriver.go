@@ -214,10 +214,16 @@ func (c *sqlConn) ExecContext(ctx context.Context, query string, args []driver.N
 	return (&sqlStmt{conn: c, st: st}).ExecContext(ctx, args)
 }
 
-// QueryContext runs query with args, its rows read through its cursor.
+// QueryContext runs query: of no args by Query, as direct SQL, so a
+// statement that is direct SQL alone, as EXPLAIN, runs; of args prepared,
+// its rows read through its cursor.
 func (c *sqlConn) QueryContext(ctx context.Context, query string, args []driver.NamedValue) (driver.Rows, error) {
 	if err := c.usable(); err != nil {
 		return nil, err
+	}
+
+	if len(args) == 0 {
+		return c.direct(ctx, query)
 	}
 
 	st, err := c.conn.Prepare(ctx, query)
@@ -347,16 +353,6 @@ func (s *sqlStmt) Query(args []driver.Value) (driver.Rows, error) {
 	return s.QueryContext(context.Background(), named(args))
 }
 
-// named gives args as named values, by their places.
-func named(args []driver.Value) []driver.NamedValue {
-	all := make([]driver.NamedValue, len(args))
-	for i, a := range args {
-		all[i] = driver.NamedValue{Ordinal: i + 1, Value: a}
-	}
-
-	return all
-}
-
 // ExecContext executes the statement with args.
 func (s *sqlStmt) ExecContext(ctx context.Context, args []driver.NamedValue) (driver.Result, error) {
 	if err := s.conn.usable(); err != nil {
@@ -474,6 +470,10 @@ type sqlRows struct {
 	more       bool
 	closed     bool
 	deallocate bool
+	// streaming is a Query's rows still to be read from the connection,
+	// and stop ends the watch of its context.
+	streaming bool
+	stop      func()
 }
 
 // Columns gives the columns' names.
@@ -495,6 +495,10 @@ func (r *sqlRows) Close() error {
 
 	r.closed = true
 
+	if r.streaming {
+		return r.drain()
+	}
+
 	var err error
 	if r.more && r.conn.lost == nil {
 		err = r.conn.CloseCursor(context.Background(), r.st)
@@ -511,6 +515,10 @@ func (r *sqlRows) Close() error {
 
 // Next reads the next row into dest, fetching another batch as needed.
 func (r *sqlRows) Next(dest []driver.Value) error {
+	if err := r.streamed(); err != nil {
+		return err
+	}
+
 	for len(r.rows) == 0 {
 		if !r.more {
 			return io.EOF

@@ -939,3 +939,4 @@ later decision of RULES.md.
 | S-API-8 | `sql.Scanner` and `driver.Valuer` for each of the driver's value types | `[DESIGN] D2` | done |
 | S-API-9 | The native API beside it, every feature of the rows above | `[DESIGN] D2` | done |
 | S-API-10 | Every failure an `*Error`, found by `errors.As` | `[DESIGN] D2` | done |
+| S-API-11 | A query of no arguments run as direct SQL, by Query, its rows read as they come, so EXPLAIN and EXPLAIN ANALYZE, which no Prepare takes, give their plan's rows | `[DESIGN] D2` | done |
