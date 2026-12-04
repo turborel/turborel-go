@@ -79,6 +79,15 @@ server that cannot be reached, refuses the user, or is not of the role
 or its group's primary, `read-only` a replica following its group. With
 none kept, the failure names each address and why.
 
+A server whose database is being opened again in place, as a replica's
+node starts, is deposed or takes over, refuses a login with SQLSTATE
+08T02 until it is open. A round of the hosts that kept none, one of them
+refusing so, is made again after a wait, while the wait ends within the
+connect timeout from the first round. Each wait is twice the one before,
+and at least as long as the round took, so a single host is reached once
+its database is open. With `connect_timeout=0`, no limit, no round is
+made again. A refusal of 08T01 ends the connecting at once.
+
 ```go
 options.Set(turborel.OptionTarget, "read-only")
 settings, _ = turborel.Resolve(options)

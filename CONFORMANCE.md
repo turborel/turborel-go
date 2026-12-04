@@ -57,10 +57,10 @@ The same in every driver; the status of each row is in its table.
 
 | Part | Rows |
 |---|---|
-| The protocol | 297 |
+| The protocol | 298 |
 | The client library | 107 |
-| Settings, pipelines and pools | 90 |
-| All but the standard API | 494 |
+| Settings, pipelines and pools | 91 |
+| All but the standard API | 496 |
 
 ---
 
@@ -608,6 +608,7 @@ they follow Turborel's RULES.md D89 and `src/json/binary.rs`.
 | P-ERRN-6 | A malformed message, a request not granted, a frame too long or a request out of turn fails the connection (SQLCODE -919, SQLSTATE 08006) | `[PROTOCOL Errors and notices]` | done |
 | P-ERRN-7 | SQLSTATE 01T03, SQLCODE 0, the user's default role passed over as the session began, a Notice of severity WARNING before Ready | `[PROTOCOL Errors and notices]` | done |
 | P-ERRN-8 | SQLSTATE 08T01, SQLCODE -919, the connection refused and not to be retried, while the database is held REFUSED, its message the operator's | `[PROTOCOL Errors and notices]` | done |
+| P-ERRN-9 | SQLSTATE 08T02, a login refused while the database is opened again in place (a replica's node starting, deposed or taking over); passes once it is open | `[PROTOCOL Errors and notices]` | done |
 
 ### Sample frames
 
@@ -895,6 +896,7 @@ From `doc/client/04-library-connections.md`, Connection Settings, Pipelines and 
 | C-HOSTS-7 | The role told by SERVER_READ_ONLY; of a server that does not tell it, read from INFORMATION_SCHEMA.REPLICAS | `[CLIENT Several servers]` | done |
 | C-HOSTS-8 | The role a connection's session sees | `[CLIENT Several servers]` | done |
 | C-HOSTS-9 | A refusal of SQLSTATE 08T01 ends the connecting at once, given as the server told it, no host after it tried | `[CLIENT Several servers]` | done |
+| C-HOSTS-10 | A round of the hosts that kept none, one refusing with 08T02, is made again after a wait, each wait twice the one before and at least as long as the round took, all within the connect timeout from the first round; with `connect_timeout=0` no round is made again | `[CLIENT Several servers]` | done |
 
 ### TLS by mode
 

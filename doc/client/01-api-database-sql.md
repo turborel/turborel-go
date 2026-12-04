@@ -118,7 +118,8 @@ native `*Conn` of a connection, as `sql.Conn`'s `Raw` hands it over.
 Every failure is an `*Error`, found by `errors.As`. One of a connection
 lost before the call wraps `driver.ErrBadConn` too, so `database/sql`
 takes another connection, as does a login the server rejected to be
-made again (SQLSTATE 08004), as during a database's reopen.
+made again (SQLSTATE 08004), or refused while its database is opened
+again in place (08T02) past the rounds the connect timeout allows.
 
 | SQLSTATE | When |
 |---|---|

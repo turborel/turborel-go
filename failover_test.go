@@ -376,7 +376,7 @@ func rejected(sqlstate string) func(f *fake) {
 // again.
 //
 // Verifies: [CLIENT Several servers] a login a server rejects with
-// SQLSTATE 08004, as during a database's reopen, leaves the server for
+// SQLSTATE 08004 leaves the server for
 // the next; database/sql is given it wrapping driver.ErrBadConn, so it
 // connects again, and a login refused for its credentials (28000) not
 // [DESIGN] D2 [PROTOCOL Opening a connection].

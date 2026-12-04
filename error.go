@@ -21,6 +21,9 @@ const (
 	// its database is held REFUSED, not to be retried [PROTOCOL A refusal
 	// not to be retried]: no next server tried, no ErrBadConn given.
 	sqlstateNotRetried = "08T01"
+	// sqlstateReopening refuses a login while the database is opened again
+	// in place, passing once it is open.
+	sqlstateReopening = "08T02"
 	// sqlstateRolePassedOver is the SQLSTATE of the Notice that the user's
 	// default role, granted no more, was passed over as the session began.
 	sqlstateRolePassedOver = "01T03"

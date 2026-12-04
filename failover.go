@@ -19,6 +19,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // The generator that orders hosts at random: Knuth's MMIX linear
@@ -60,12 +61,44 @@ type tried struct {
 
 // Connect connects to the first server, of the hosts in the order the
 // settings say, that can be reached, logs the user in and is of the role
-// asked. It fails with the one server's failure, if there was one; else
-// with SQLSTATE 08001, saying why each was not kept, of the last one's
-// SQLSTATE where that was a refusal of the user (class 28); or with
-// SQLSTATE 28000 before any connection, for a channel binding required
-// by a mechanism that binds none.
+// asked. It fails with a server's refusal not to be retried, SQLSTATE
+// 08T01, as it told it, no host after it tried. Else, the round of the
+// hosts made again while one refuses as its database is opened again,
+// 08T02, and the connect timeout allows, with the one server's failure,
+// if there was one; else with SQLSTATE 08001, saying why each was not
+// kept, of the last one's SQLSTATE where that was a refusal of the user
+// (class 28); or with SQLSTATE 28000 before any connection, for a channel
+// binding required by a mechanism that binds none.
 func (s *Settings) Connect(ctx context.Context) (*Conn, error) {
+	began := time.Now()
+
+	var wait time.Duration
+
+	for {
+		round := time.Now()
+
+		c, all, err := s.round(ctx)
+		if c != nil || err != nil {
+			return c, err
+		}
+
+		wait = pause(wait, time.Since(round))
+		if !again(all, time.Since(began), wait, s.ConnectTimeout) {
+			return nil, noneKept(all)
+		}
+
+		select {
+		case <-ctx.Done():
+			return nil, noneKept(all)
+		case <-time.After(wait):
+		}
+	}
+}
+
+// round tries each host once, in the order the settings say: a
+// connection kept, or why each was not; or a refusal not to be retried,
+// or a failure of the settings' TLS.
+func (s *Settings) round(ctx context.Context) (*Conn, []tried, error) {
 	hosts := append([]Host(nil), s.Hosts...)
 	if s.LoadBalance == LoadBalanceRandom {
 		shuffle(hosts, shuffleSeed())
@@ -73,7 +106,7 @@ func (s *Settings) Connect(ctx context.Context) (*Conn, error) {
 
 	config, err := s.tlsConfigOf(hosts)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	var all []tried
@@ -88,18 +121,18 @@ func (s *Settings) Connect(ctx context.Context) (*Conn, error) {
 
 			c, err := s.attempt(ctx, host, t.target)
 			if err == nil {
-				return c, nil
+				return c, nil, nil
 			}
 
 			if failure := asError(err); failure.SQLState == sqlstateNotRetried {
-				return nil, failure
+				return nil, nil, failure
 			}
 
 			all = append(all, tried{at: t.at, failure: asError(err)})
 		}
 	}
 
-	return nil, noneKept(all)
+	return nil, all, nil
 }
 
 // asError gives err as the driver's failure.

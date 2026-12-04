@@ -72,11 +72,13 @@ type DBConnector struct {
 func NewDBConnector(settings *Settings) *DBConnector { return &DBConnector{settings: settings} }
 
 // Connect makes a connection as the settings say. A login the server
-// rejected to be made again, SQLSTATE 08004, as during a database's
-// reopen, wraps driver.ErrBadConn too, so database/sql connects again.
+// rejected to be made again, SQLSTATE 08004, or refused while its
+// database is opened again, 08T02, past the rounds the connect timeout
+// allows, wraps driver.ErrBadConn too, so database/sql connects again.
 func (c *DBConnector) Connect(ctx context.Context) (driver.Conn, error) {
 	conn, err := c.settings.Connect(ctx)
-	if failure, ok := errors.AsType[*Error](err); ok && failure.SQLState == sqlstateConnectionRejected {
+	if failure, ok := errors.AsType[*Error](err); ok &&
+		(failure.SQLState == sqlstateConnectionRejected || failure.SQLState == sqlstateReopening) {
 		return nil, withCause(err, driver.ErrBadConn)
 	}
 
