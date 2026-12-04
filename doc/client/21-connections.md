@@ -27,6 +27,8 @@ type Offer struct {
 	Capabilities []string
 	Attributes   []Attribute
 	CompressFrom int
+	Database     string
+	Role         string
 }
 func DefaultConfig() *Config
 func DefaultTimeouts() Timeouts
@@ -89,6 +91,12 @@ binds it by `ChannelOf` first. A `KeyCache` given to `Scram` keeps the
 keys a password derived, at most 64, so a later login of the same salt
 and iterations skips the derivation; it finds an entry by a tag of the
 password under a secret of its own, so it holds no password.
+
+An `Offer` names the `Database`, of those the server serves, and the
+`Role` the session sets as it signs in, over the user's default role;
+empty, the server's default database and the user's default role. A
+database the server does not serve is refused before the user is proved
+(08004); a role that is none or not granted refuses the login (0P000).
 
 `Setting` gives a session setting as the server last told it, with no
 round trip, and the server's status: AUTHORIZATION, SCHEMA, READ_ONLY,

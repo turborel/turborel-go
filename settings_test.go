@@ -1,6 +1,7 @@
 package turborel
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -122,7 +123,7 @@ func mustURI(t *testing.T, uri string) Options {
 // TestMalformedURIRefused refuses a malformed URI or setting.
 //
 // Verifies: [CLIENT The connection URI] a URI of another scheme, of a
-// path, of a key that names no setting, of a pair without =, of a % not
+// path of two segments, of a key that names no setting, of a pair without =, of a % not
 // followed by two hexadecimal digits, or not UTF-8 once decoded is
 // refused (SQLSTATE 08001); so is a word no setting takes, a port that is
 // no number, a timeout that is no whole number of seconds, and no user
@@ -131,7 +132,7 @@ func TestMalformedURIRefused(t *testing.T) {
 	t.Parallel()
 
 	for _, uri := range []string{
-		"other://a@b", "turborel://a@b/db", "turborel://a@b/?colour=red", "turborel://a@b/?tls_mode", "turborel://a%4@b",
+		"other://a@b", "turborel://a@b/db/x", "turborel://a@b/?colour=red", "turborel://a@b/?tls_mode", "turborel://a%4@b",
 		"turborel://a%ff@b", "turborel://a%zz@b",
 	} {
 		_, err := OptionsFromURI(uri)
@@ -145,8 +146,84 @@ func TestMalformedURIRefused(t *testing.T) {
 		assertUnable(t, uri, err)
 	}
 
-	if _, err := SettingsFromURI("turborel://a@b/db"); err == nil {
-		t.Error("a URI of a path was taken")
+	if _, err := SettingsFromURI("turborel://a@b/db/x"); err == nil {
+		t.Error("a URI of a path of two segments was taken")
+	}
+}
+
+// TestDatabaseAndRole reads the database and the role a connection
+// names, and sends them in Hello and ChangeUser.
+//
+// Verifies: [CLIENT The connection URI] the path names the database,
+// percent-decoded; empty or / alone names none; the settings database and
+// role, and TURBOREL_DATABASE and TURBOREL_ROLE, give them [CLIENT Where
+// settings come from]; a connection sends them in Hello, tags 21 and 22,
+// and ChangeUserAs the role, tag 22 [PROTOCOL Hello 'H'] [PROTOCOL
+// ChangeUser 'U'] [PROTOCOL Capabilities].
+func TestDatabaseAndRole(t *testing.T) {
+	t.Parallel()
+
+	for uri, want := range map[string]string{
+		"turborel://a@b/sales": "sales", "turborel://a@b/%22Hr%22": `"Hr"`, "turborel://a@b/": "", "turborel://a@b": "",
+	} {
+		if s, err := SettingsFromURI(uri); err != nil || s.Database != want {
+			t.Errorf("%s gave %+v, %v", uri, s, err)
+		}
+	}
+
+	env := environment("TURBOREL_USER", "u", "TURBOREL_DATABASE", "sales", "TURBOREL_ROLE", "clerk")
+	if s, err := ResolveIn(Options{}, env); err != nil || s.Database != "sales" || s.Role != "clerk" {
+		t.Errorf("the environment gave %+v, %v", s, err)
+	}
+
+	var sent []string
+
+	s := localSettings(listen(t, func(f *fake) {
+		r := newReader(f.expect(kindHello), "request")
+		r.u32()
+		r.str()
+		r.str()
+		r.bytes()
+		r.strs()
+		sent = append(sent, string(r.buf[r.at:]))
+		f.ready(CapabilityChangeUser)
+
+		r = newReader(f.expect(kindChangeUser), "request")
+		r.str()
+		r.str()
+		r.bytes()
+		sent = append(sent, string(r.buf[r.at:]))
+		f.ready()
+	}))
+	s.TLSMode, s.Database, s.Role = TLSDisable, "SALES", "CLERK"
+
+	assertNamed(t, s, &sent)
+}
+
+// assertNamed connects by s, changes its user as CLERK, and checks the
+// tails sent.
+func assertNamed(t *testing.T, s *Settings, sent *[]string) {
+	t.Helper()
+
+	c, err := s.Connect(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	defer func() { _ = c.Close() }()
+
+	if err := c.ChangeUserAs(context.Background(), "BOB", "CLERK", Trust{}); err != nil {
+		t.Fatal(err)
+	}
+
+	var hello, change writer
+
+	hello.named(tailDatabase, "SALES")
+	hello.named(tailRole, "CLERK")
+	change.named(tailRole, "CLERK")
+
+	if len(*sent) != 2 || (*sent)[0] != string(hello.buf) || (*sent)[1] != string(change.buf) {
+		t.Errorf("sent the tails %q", *sent)
 	}
 }
 

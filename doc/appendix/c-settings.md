@@ -3,7 +3,7 @@
 [Contents](README.md)
 
 Each setting has one name in the program's `Options`, a connection URI's
-query and the service file; ten are read from the environment too. A
+query and the service file; twelve are read from the environment too. A
 setting none of the layers gives takes its default. `Option` constants
 name each, as `OptionTLSMode`.
 
@@ -27,6 +27,8 @@ name each, as `OptionTLSMode`.
 | `tls_certificate` | | A PEM file of the client's certificate chain, presented | none |
 | `tls_key` | | A PEM file of its private key | none |
 | `server_name` | | The name the server's certificate is checked against | the host's |
+| `database` | TURBOREL_DATABASE | The database, of those the server serves, an identifier *(extension)*; a URI's path names it too | none, the server's default |
+| `role` | TURBOREL_ROLE | The role the session sets as it signs in, as SET ROLE of it would *(extension)* | none, the user's default role |
 
 A word, a number or a path that cannot be read is refused with SQLCODE
 -919, SQLSTATE 08001. A service file's section cannot set `service` or

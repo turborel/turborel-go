@@ -4,13 +4,13 @@ package turborel
 // The connection URI] [CLIENT The service file] [CLIENT The password
 // file].
 //
-//	turborel://[user[:password]@][host[:port][,host[:port]]...][/][?key=value[&key=value]...]
+//	turborel://[user[:password]@][host[:port][,host[:port]]...][/[database]][?key=value[&key=value]...]
 //
 // A URI's user, password, hosts and values are percent-encoded (RFC 3986
 // §2.1), so a host %2Frun%2Fturborel.sock names a Unix socket, and an
-// IPv6 address is written in brackets. Each key is a setting's name. A
-// server serves one database, so the URI names none, and its path is
-// empty, or / alone.
+// IPv6 address is written in brackets. Each key is a setting's name. The
+// path names the database, as the setting database does; empty, or /
+// alone, none.
 //
 // A service file holds sections, each [name] on a line of its own, then
 // lines key = value, each key a setting's name but service and
@@ -81,8 +81,9 @@ func decode(text string) (string, error) {
 }
 
 // OptionsFromURI gives the settings the connection URI uri gives. It
-// fails with SQLSTATE 08001 if it is not one: another scheme, a path, a
-// key that names no setting, a value without =, or bad percent-encoding.
+// fails with SQLSTATE 08001 if it is not one: another scheme, a path of
+// more than one segment, a key that names no setting, a value without =,
+// or bad percent-encoding.
 func OptionsFromURI(uri string) (Options, error) {
 	var o Options
 
@@ -94,8 +95,14 @@ func OptionsFromURI(uri string) (Options, error) {
 	before, query, _ := strings.Cut(rest, "?")
 	authority, path, _ := strings.Cut(before, "/")
 
+	if strings.Contains(path, "/") {
+		return o, invalid("a connection URI's path names one database, not /" + path)
+	}
+
 	if path != "" {
-		return o, invalid("a connection URI names no database, so has no path, not /" + path)
+		if err := o.setDecoded(OptionDatabase, path); err != nil {
+			return o, err
+		}
 	}
 
 	userinfo, hosts := "", authority

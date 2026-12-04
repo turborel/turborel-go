@@ -181,7 +181,7 @@ func logIn(ctx context.Context, s stream, l login) (*Conn, error) {
 
 	hello := helloRequest{
 		user: l.user, mechanism: l.mechanism.Name(), initial: l.mechanism.Initial(),
-		capabilities: offer.Capabilities, attributes: offer.Attributes,
+		capabilities: offer.Capabilities, attributes: offer.Attributes, database: offer.Database, role: offer.Role,
 	}
 	if err := c.exchange(hello, l.mechanism); err != nil {
 		_ = s.Close() // The login's failure is the one given.

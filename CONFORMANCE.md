@@ -266,8 +266,8 @@ they follow Turborel's RULES.md D89 and `src/json/binary.rs`.
 | P-TAIL-17 | 17 conditions, a list of failures as bytes, on Complete | `[PROTOCOL The tail]` | done |
 | P-TAIL-18 | 18 time, total, queued and locks, each `u64`, on Complete | `[PROTOCOL The tail]` | done |
 | P-TAIL-19 | 19 declared: a count `u32`, then each column's type name and its type as SQL writes it, strings, on Prepared and Description | `[PROTOCOL The tail]` | done |
-| P-TAIL-21 | 21 database, a string, on Hello | `[PROTOCOL The tail]` | not yet |
-| P-TAIL-22 | 22 role, a string, on Hello and ChangeUser | `[PROTOCOL The tail]` | not yet |
+| P-TAIL-21 | 21 database, a string, on Hello | `[PROTOCOL The tail]` | done |
+| P-TAIL-22 | 22 role, a string, on Hello and ChangeUser | `[PROTOCOL The tail]` | done |
 | P-TAIL-100 | Tags in increasing order; a tag the message does not take, or one not past the last, fails the connection | `[PROTOCOL The tail]` | done |
 | P-TAIL-101 | A field written only where its capability was granted; a message with an empty tail is its first form exactly | `[PROTOCOL The tail]` | done |
 | P-TAIL-102 | At most 32 attributes, a name of 1 to 64 bytes, a value of at most 1024; more fails the connection | `[PROTOCOL The tail]` | done |
@@ -327,8 +327,8 @@ they follow Turborel's RULES.md D89 and `src/json/binary.rs`.
 | P-CAP-21 | `parameter-modes`: a Prepared of a CALL carries its procedure and each ?'s mode and position, tail 20 | `[PROTOCOL Capabilities]` | done |
 | P-CAP-22 | `debugger` *(extension)*: the request Debug, its answer Debugged, and the Event sent unasked | `[PROTOCOL Capabilities]` | done |
 | P-CAP-23 | `columns` *(extension)*: the request CopyColumns, a copy's rows by column as text, with `copy` | `[PROTOCOL Capabilities]` | done |
-| P-CAP-24 | `database` *(extension)*: asked to say Hello names its database, tag 21, which every server of the release reads, granted or not | `[PROTOCOL Capabilities]` | not yet |
-| P-CAP-25 | `role` *(extension)*: asked to say Hello and ChangeUser name the role the session sets, tag 22, which every server of the release reads, granted or not | `[PROTOCOL Capabilities]` | not yet |
+| P-CAP-24 | `database` *(extension)*: asked to say Hello names its database, tag 21, which every server of the release reads, granted or not | `[PROTOCOL Capabilities]` | done |
+| P-CAP-25 | `role` *(extension)*: asked to say Hello and ChangeUser name the role the session sets, tag 22, which every server of the release reads, granted or not | `[PROTOCOL Capabilities]` | done |
 
 ### Requests
 
@@ -343,8 +343,8 @@ they follow Turborel's RULES.md D89 and `src/json/binary.rs`.
 |---|---|---|---|
 | P-HELLO-1 | Hello: version 1, user, mechanism, initial bytes, capabilities, tail 1 attributes | `[PROTOCOL Hello 'H']` | done |
 | P-HELLO-2 | Connection attributes in Hello, which every server reads, granted or not | `[PROTOCOL Hello 'H']` | done |
-| P-HELLO-3 | Tag 21 names the database, read as an identifier; none is the server's default; one the server does not serve refused before the user is proved (SQLSTATE 08004), the connection closed | `[PROTOCOL Hello 'H']` | not yet |
-| P-HELLO-4 | Tag 22 names the role the session sets as SET ROLE would, over the user's default role, before Ready; one that is none or granted neither to the user nor to PUBLIC refuses the login (SQLSTATE 0P000), the connection closed | `[PROTOCOL Hello 'H']` | not yet |
+| P-HELLO-3 | Tag 21 names the database, read as an identifier; none is the server's default; one the server does not serve refused before the user is proved (SQLSTATE 08004), the connection closed | `[PROTOCOL Hello 'H']` | done |
+| P-HELLO-4 | Tag 22 names the role the session sets as SET ROLE would, over the user's default role, before Ready; one that is none or granted neither to the user nor to PUBLIC refuses the login (SQLSTATE 0P000), the connection closed | `[PROTOCOL Hello 'H']` | done |
 
 ### Answer 'A'
 
@@ -442,7 +442,7 @@ they follow Turborel's RULES.md D89 and `src/json/binary.rs`.
 |---|---|---|---|
 | P-RESET-1 | Reset: the transaction rolled back; prepared statements, cursors, a copy, temporary tables and settings gone; the authentication and cancel key kept | `[PROTOCOL Reset 'W']` | done |
 | P-RESET-2 | Its replies: Notice 01T01 if a transaction was active, with `notices`; a Status of each setting, with `status`; a Complete saying no transaction is active | `[PROTOCOL Reset 'W']` | done |
-| P-RESET-3 | The session begins again with the user's default role, then the role Hello or the last ChangeUser named; a default role passed over told by Notice 01T03; a named role granted no more refuses the Reset (SQLSTATE 0P000), the connection closed | `[PROTOCOL Reset 'W']` | not yet |
+| P-RESET-3 | The session begins again with the user's default role, then the role Hello or the last ChangeUser named; a default role passed over told by Notice 01T03; a named role granted no more refuses the Reset (SQLSTATE 0P000), the connection closed | `[PROTOCOL Reset 'W']` | done |
 
 ### ChangeUser 'U'
 
@@ -451,7 +451,7 @@ they follow Turborel's RULES.md D89 and `src/json/binary.rs`.
 | P-CHUSER-1 | ChangeUser: user, mechanism, initial bytes, then the same Challenge and Answer steps as Hello's | `[PROTOCOL ChangeUser 'U']` | done |
 | P-CHUSER-2 | Accepted: the session renewed as by Reset, under a new cancel key; the Notice and Statuses, then Ready with the same capabilities | `[PROTOCOL ChangeUser 'U']` | done |
 | P-CHUSER-3 | Refused: the connection fails | `[PROTOCOL ChangeUser 'U']` | done |
-| P-CHUSER-4 | The new session begins with the new user's default role, not the role Hello named; with `role`, tag 22 names a role for it, refused with 0P000 as Hello's is, which fails the connection; a Reset after sets that role | `[PROTOCOL ChangeUser 'U']` | not yet |
+| P-CHUSER-4 | The new session begins with the new user's default role, not the role Hello named; with `role`, tag 22 names a role for it, refused with 0P000 as Hello's is, which fails the connection; a Reset after sets that role | `[PROTOCOL ChangeUser 'U']` | done |
 
 ### CopyIn 'I'
 
@@ -843,9 +843,9 @@ From `doc/client/04-library-connections.md`, Connection Settings, Pipelines and 
 | C-OPT-21 | A setting that cannot be read, a service file unread or without the section, or no user, refused (SQLSTATE 08001) | `[CLIENT Where settings come from]` | done |
 | C-OPT-22 | `tls_least_version`: `1.2` or `1.3`; `1.3` | `[CLIENT Where settings come from]` | not yet |
 | C-OPT-23 | `tls_key_exchange`: the key exchange groups, by commas, in order; `X25519MLKEM768,X25519,SECP256R1,SECP384R1` | `[CLIENT Where settings come from]` | not yet |
-| C-OPT-24 | `database`: the database of those the server serves, an identifier *(extension)*; none, the server's default | `[CLIENT Where settings come from]` | not yet |
-| C-OPT-25 | `role`: the role the session sets as it signs in, as SET ROLE of it would *(extension)*; none, the user's default role | `[CLIENT Where settings come from]` | not yet |
-| C-OPT-26 | TURBOREL_DATABASE and TURBOREL_ROLE | `[CLIENT Where settings come from]` | not yet |
+| C-OPT-24 | `database`: the database of those the server serves, an identifier *(extension)*; none, the server's default | `[CLIENT Where settings come from]` | done |
+| C-OPT-25 | `role`: the role the session sets as it signs in, as SET ROLE of it would *(extension)*; none, the user's default role | `[CLIENT Where settings come from]` | done |
+| C-OPT-26 | TURBOREL_DATABASE and TURBOREL_ROLE | `[CLIENT Where settings come from]` | done |
 
 ### The connection URI
 
@@ -853,8 +853,8 @@ From `doc/client/04-library-connections.md`, Connection Settings, Pipelines and 
 |---|---|---|---|
 | C-URI-1 | `turborel://` with user, password, hosts and ports, and settings | `[CLIENT The connection URI]` | done |
 | C-URI-2 | Its parts percent-encoded; an IPv6 address in brackets; a Unix socket's path | `[CLIENT The connection URI]` | done |
-| C-URI-3 | Another scheme, a path of more than one segment, a setting not in the table or a pair without `=` refused (SQLSTATE 08001) | `[CLIENT The connection URI]` | not yet |
-| C-URI-4 | Its path names the database, as the setting `database` does, percent-encoded; empty or `/` alone names none | `[CLIENT The connection URI]` | not yet |
+| C-URI-3 | Another scheme, a path of more than one segment, a setting not in the table or a pair without `=` refused (SQLSTATE 08001) | `[CLIENT The connection URI]` | done |
+| C-URI-4 | Its path names the database, as the setting `database` does, percent-encoded; empty or `/` alone names none | `[CLIENT The connection URI]` | done |
 
 ### The service file
 

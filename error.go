@@ -24,6 +24,9 @@ const (
 	// sqlstateRolePassedOver is the SQLSTATE of the Notice that the user's
 	// default role, granted no more, was passed over as the session began.
 	sqlstateRolePassedOver = "01T03"
+	// sqlstateRoleRefused is the SQLSTATE of a role named that is none or
+	// not granted, which ends the session.
+	sqlstateRoleRefused = "0P000"
 	// sqlstateInvalidAuthorization is the SQLSTATE of credentials refused:
 	// class 28, invalid authorization specification.
 	sqlstateInvalidAuthorization = "28000"

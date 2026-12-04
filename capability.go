@@ -53,12 +53,17 @@ func Capabilities() []string {
 }
 
 // Offer is what a connection asks of the server as it opens: the
-// capabilities, its attributes, and the threshold from which it
-// compresses its frames once compression is granted.
+// capabilities, its attributes, the threshold from which it compresses
+// its frames once compression is granted, and the database and role it
+// names, empty for the server's default database and the user's default
+// role. Every server of the release reads the database and the role,
+// granted `database` and `role` or not.
 type Offer struct {
 	Capabilities []string
 	Attributes   []Attribute
 	CompressFrom int
+	Database     string
+	Role         string
 }
 
 // DefaultOffer asks for every capability but compression, as

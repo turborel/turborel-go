@@ -112,3 +112,32 @@ func TestDefaultRolePassedOver(t *testing.T) {
 		t.Errorf("notices %+v", notices)
 	}
 }
+
+// TestRoleRefusedFails fails the connection whose Reset or ChangeUser the
+// server refuses for its role.
+//
+// Verifies: [PROTOCOL Reset 'W'] a Reset refused as the role named is
+// granted no more (SQLSTATE 0P000) fails the connection, as the server
+// closes it; a ChangeUser refused fails it too [PROTOCOL ChangeUser 'U'].
+func TestRoleRefusedFails(t *testing.T) {
+	t.Parallel()
+
+	reset := openGranted(t, []string{CapabilityReset}, func(f *fake) {
+		f.expect(kindReset)
+		f.failure(-551, sqlstateRoleRefused)
+	})
+
+	if err := reset.Reset(context.Background()); err == nil || !reset.IsLost() {
+		t.Errorf("a Reset refused for its role gave %v, the connection kept", err)
+	}
+
+	changed := openGranted(t, []string{CapabilityChangeUser}, func(f *fake) {
+		f.expect(kindChangeUser)
+		f.failure(-551, sqlstateRoleRefused)
+	})
+
+	err := changed.ChangeUserAs(context.Background(), "BOB", "CLERK", Trust{})
+	if assertState(t, err, sqlstateRoleRefused); !changed.IsLost() {
+		t.Error("a ChangeUser refused kept the connection")
+	}
+}

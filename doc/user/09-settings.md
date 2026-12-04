@@ -30,7 +30,9 @@ fmt.Println(conn.Authorization(), role)
 
 A URI's user, password, hosts and values are percent-encoded, so a host
 `%2Frun%2Fturborel.sock` names a Unix socket, and an IPv6 address is
-written in brackets. Settings never show the password.
+written in brackets. Its path names the database, as the setting
+`database` does, `/sales` being SALES; the setting `role` names the role
+the session sets as it signs in. Settings never show the password.
 
 ## The service file and the password file
 

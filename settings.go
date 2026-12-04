@@ -39,6 +39,8 @@ const (
 	OptionTLSCertificate  = "tls_certificate"
 	OptionTLSKey          = "tls_key"
 	OptionServerName      = "server_name"
+	OptionDatabase        = "database"
+	OptionRole            = "role"
 )
 
 // OptionKeys gives every setting's name.
@@ -47,6 +49,7 @@ func OptionKeys() []string {
 		OptionHost, OptionPort, OptionUser, OptionPassword, OptionTLSMode, OptionChannelBinding, OptionApplicationName,
 		OptionConnectTimeout, OptionService, OptionServiceFile, OptionPassfile, OptionTarget, OptionLoadBalance,
 		OptionTLSRoots, OptionTLSSystemRoots, OptionTLSCertificate, OptionTLSKey, OptionServerName,
+		OptionDatabase, OptionRole,
 	}
 }
 
@@ -64,6 +67,8 @@ func EnvironmentVariables() [][2]string {
 		{"TURBOREL_SERVICE", OptionService},
 		{"TURBOREL_SERVICE_FILE", OptionServiceFile},
 		{"TURBOREL_PASSFILE", OptionPassfile},
+		{"TURBOREL_DATABASE", OptionDatabase},
+		{"TURBOREL_ROLE", OptionRole},
 	}
 }
 
@@ -230,6 +235,12 @@ type Settings struct {
 	LoadBalance LoadBalance
 	// TLS are the files TLS is made of.
 	TLS TLSFiles
+	// Database is the database the connection names, of those the server
+	// serves; empty, the server's default *(extension)*.
+	Database string
+	// Role is the role the session sets as it signs in, as SET ROLE of it
+	// would; empty, the user's default role *(extension)*.
+	Role string
 	// KeyCache keeps the SCRAM keys of the settings' connections, so a
 	// connection again skips their derivation; shared by copies of the
 	// settings.
@@ -324,6 +335,8 @@ func settingsOf(o Options) (*Settings, error) {
 	s.TLS.Certificate, _ = o.Get(OptionTLSCertificate)
 	s.TLS.Key, _ = o.Get(OptionTLSKey)
 	s.TLS.ServerName, _ = o.Get(OptionServerName)
+	s.Database, _ = o.Get(OptionDatabase)
+	s.Role, _ = o.Get(OptionRole)
 
 	return s, s.readWords(o)
 }

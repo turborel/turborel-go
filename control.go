@@ -8,6 +8,7 @@ package turborel
 
 import (
 	"context"
+	"errors"
 	"slices"
 )
 
@@ -87,13 +88,21 @@ func (c *Conn) TakeConditions() []*Error {
 
 // Reset puts the session back as it was at login: its transaction rolled
 // back, its prepared statements, cursors, temporary tables and settings
-// gone, its user and cancel key kept. It needs reset granted.
+// gone, its user and cancel key kept, the role Hello or the last
+// ChangeUserAs named set again. A role granted no more refuses it
+// (SQLSTATE 0P000) and fails the connection, as the server closes it. It
+// needs reset granted.
 func (c *Conn) Reset(ctx context.Context) error {
 	if err := c.needs(CapabilityReset); err != nil {
 		return err
 	}
 
-	return c.completed(ctx, resetRequest{})
+	err := c.completed(ctx, resetRequest{})
+	if failure, ok := errors.AsType[*Error](err); ok && failure.SQLState == sqlstateRoleRefused {
+		return c.loseBy(failure)
+	}
+
+	return err
 }
 
 // ChangeUser authenticates the connection again as user, proved by
@@ -101,13 +110,21 @@ func (c *Conn) Reset(ctx context.Context) error {
 // under a new cancel key; refused, the connection fails. It needs
 // change-user granted.
 func (c *Conn) ChangeUser(ctx context.Context, user string, mechanism Mechanism) error {
+	return c.ChangeUserAs(ctx, user, "", mechanism)
+}
+
+// ChangeUserAs is ChangeUser, the new session setting role, as SET ROLE of
+// it would, over the new user's default role; empty, none. A role that is
+// none or granted neither to the user nor to PUBLIC fails the connection
+// (SQLSTATE 0P000). A Reset after sets it again [PROTOCOL ChangeUser 'U'].
+func (c *Conn) ChangeUserAs(ctx context.Context, user, role string, mechanism Mechanism) error {
 	if err := c.needs(CapabilityChangeUser); err != nil {
 		return err
 	}
 
 	defer c.watch(ctx)()
 
-	req := changeUserRequest{user: user, mechanism: mechanism.Name(), initial: mechanism.Initial()}
+	req := changeUserRequest{user: user, mechanism: mechanism.Name(), initial: mechanism.Initial(), role: role}
 	if err := c.send(req); err != nil {
 		return withCause(err, ctx.Err())
 	}
@@ -143,7 +160,9 @@ func (c *Conn) changeStep(rep reply, mechanism Mechanism) (bool, error) {
 
 		return true, nil
 	case errorReply:
-		return false, r.failure
+		// A ChangeUser refused fails the connection, as the server
+		// closes it, the role's 0P000 among them.
+		return false, c.loseBy(r.failure)
 	default:
 		return c.loginStep(rep, mechanism)
 	}

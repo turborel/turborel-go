@@ -47,6 +47,8 @@ type Settings struct {
 	LoadBalance     LoadBalance
 	TLS             TLSFiles
 	KeyCache        *KeyCache
+	Database        string
+	Role            string
 }
 func Resolve(explicit Options) (*Settings, error)
 func ResolveIn(explicit Options, variable func(name string) (string, bool)) (*Settings, error)
@@ -78,7 +80,12 @@ a server whose handshake fails. It proves a password, the settings' or
 `PasswordFor`'s, by SCRAM with the settings' channel binding and key
 cache; with none, the certificate `TLS.Certificate` names, else trust.
 It asks for every capability but compression and, if named, the
-connection attribute `application`. It keeps a server of the role
+connection attribute `application`, and names the `Database` and the
+`Role`, as Hello's tags 21 and 22. A URI's path names the database,
+percent-decoded; empty or `/` alone names none, and a path of two
+segments is refused. A database the server does not serve is refused,
+08004, before the user is proved, and the next server tried; a role that
+is none or granted neither to the user nor to PUBLIC, 0P000. It keeps a server of the role
 `Target` asks: `Conn.Role` reads SERVER_READ_ONLY, or of a server that
 does not tell it, runs `RoleQuery` as its own transaction, a server
 with no INFORMATION_SCHEMA.REPLICAS taking changes.
@@ -89,6 +96,7 @@ with no INFORMATION_SCHEMA.REPLICAS taking changes.
 |---|---|
 | 08001 | SQLCODE -919: a setting that cannot be read; a service file unread, malformed, or without the section; no user; no server kept, the message naming each address and why |
 | 28000 | SQLCODE -919: channel binding required by a connection that cannot bind; a password over plain TCP; the last server tried refused the user |
+| 0P000 | The role named is none, or granted neither to the user nor to PUBLIC; no connection is made |
 | 08006 | SQLCODE -919: a TLS file that cannot be read; verify-ca or verify-full with no authority trusted; a client certificate with no key |
 
 Of one address tried, its own failure is given.

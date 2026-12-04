@@ -93,6 +93,7 @@ func (c *Conn) TakeConditions() []*Error
 func (c *Conn) Warning() (string, bool)
 func (c *Conn) Reset(ctx context.Context) error
 func (c *Conn) ChangeUser(ctx context.Context, user string, mechanism Mechanism) error
+func (c *Conn) ChangeUserAs(ctx context.Context, user, role string, mechanism Mechanism) error
 ```
 
 ## DESCRIPTION
@@ -136,7 +137,12 @@ were not told, is IN, of `Ordinal` 0, and `Parameters` are the inputs.
 A completion's tail is kept as the connection's last: `RowsAffected`
 with row-counts, `LastGenerated` with generated-values, `ServerTime`
 with row-counts, `CommitPosition` with commit-position, `Conditions` with
-conditions, which `TakeConditions` takes. `Reset` and `ChangeUser` need reset and change-user.
+conditions, which `TakeConditions` takes. `Reset` and `ChangeUser` need reset and change-user. A session begins
+with its user's default role, then the role Hello named; `Reset` sets
+that role again, and `ChangeUser` begins with the new user's default
+role, `ChangeUserAs` naming a role for it. A refused `ChangeUser`, or a
+`Reset` refused as its role is granted no more (0P000), fails the
+connection.
 
 Each call takes a context; one done while its statement runs cancels it
 on the server, by the protocol's Cancel, and the call's failure has the

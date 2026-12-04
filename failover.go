@@ -206,6 +206,8 @@ func (s *Settings) attempt(ctx context.Context, host Host, target Target) (*Conn
 		offer = offer.WithAttribute(AttributeApplication, s.ApplicationName)
 	}
 
+	offer.Database, offer.Role = s.Database, s.Role
+
 	config := &Config{Timeouts: Timeouts{Connect: s.ConnectTimeout}, Offer: &offer}
 
 	c, err := connectOpened(ctx, used, opened, channel, login{user: s.User, mechanism: mechanism, config: config})
