@@ -34,7 +34,11 @@ type TLSFiles struct {
 	ServerName   string
 	LeastVersion uint16
 	KeyExchange  []string
+	Identity     *Identity
 }
+type Identity struct{ /* unexported */ }
+func IdentityFromPEM(chain, key []byte) (*Identity, error)
+func IdentityFromDER(chain [][]byte, key []byte) (*Identity, error)
 type Settings struct {
 	Hosts           []Host
 	User            string
@@ -81,6 +85,17 @@ as `TLSMode` says, under `TLSPrefer` connecting again over plain TCP to
 a server whose handshake fails. It proves a password, the settings' or
 `PasswordFor`'s, by SCRAM with the settings' channel binding and key
 cache; with none, the certificate `TLS.Certificate` names, else trust.
+A certificate and key held in memory, as from the platform's keychain,
+is presented as an `Identity`, set in `TLS.Identity` in place of the
+files `tls_certificate` and `tls_key` name, and proves the user by
+certificate as a file's does. `IdentityFromPEM` takes the chain, the
+client's own certificate first, and the key, PKCS #8, PKCS #1 or SEC1,
+as PEM, `IdentityFromDER` as DER; the program may wipe its own copies at
+once. No setting, URI, service file or variable names one, and its string
+shows its common name, never its key. A chain of none, a key that cannot
+be read, or a key not the certificate's is refused, 08001. An identity
+set anew is presented by the connections made after.
+
 Over TLS it takes TLS 1.3 alone, unless `tls_least_version` is `1.2`,
 and offers the key exchange groups of `tls_key_exchange` in its order,
 the hybrid X25519MLKEM768 first by default. crypto/tls offers
@@ -114,7 +129,7 @@ The examples of [Settings](../user/09-settings.md).
 
 ## STANDARD
 
-[CLIENT Where settings come from], [CLIENT The connection URI], [CLIENT The service file], [CLIENT The password file], [CLIENT Several servers], [CLIENT TLS by mode], [CLIENT Versions and key exchange] and [CLIENT The SCRAM key cache] of [Connection Settings, Pipelines and Pools](https://github.com/turborel/turborel/blob/main/doc/client/04-library-connections.md).
+[CLIENT Where settings come from], [CLIENT The connection URI], [CLIENT The service file], [CLIENT The password file], [CLIENT Several servers], [CLIENT TLS by mode], [CLIENT Versions and key exchange], [CLIENT A certificate held in memory] and [CLIENT The SCRAM key cache] of [Connection Settings, Pipelines and Pools](https://github.com/turborel/turborel/blob/main/doc/client/04-library-connections.md).
 
 ## SEE ALSO
 

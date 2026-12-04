@@ -212,6 +212,10 @@ type TLSFiles struct {
 	// KeyExchange is the key exchange groups offered, in order, as the
 	// server names them; none, DefaultKeyExchange's.
 	KeyExchange []string
+	// Identity is a certificate and key held in memory, presented in place
+	// of Certificate and Key; nil, none. Replaced, it is presented by the
+	// connections made after.
+	Identity *Identity
 }
 
 // Settings say how to connect.

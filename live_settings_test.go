@@ -5,6 +5,7 @@ import (
 	"crypto/tls"
 	"net"
 	"net/url"
+	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -209,5 +210,54 @@ func TestLiveTLSOffer(t *testing.T) {
 		if !ok || secured.ConnectionState().CurveID != group || secured.ConnectionState().Version != tls.VersionTLS13 {
 			t.Errorf("%s secured the connection otherwise", query)
 		}
+	}
+}
+
+// TestLiveIdentityHeldInMemory presents a certificate held in memory.
+//
+// Verifies: [CLIENT A certificate held in memory] a certificate chain and
+// key read into memory, presented by settings in place of tls_certificate
+// and tls_key, prove the user by certificate; replaced by one no
+// authority of the server's issued, the connection made after is refused
+// [CLIENT Connecting].
+func TestLiveIdentityHeldInMemory(t *testing.T) {
+	t.Parallel()
+
+	s := liveServer(t)
+
+	chain, err := os.ReadFile(s.Files.ClientCert)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	key, err := os.ReadFile(s.Files.ClientKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	identity, err := IdentityFromPEM(chain, key)
+	clear(key)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	held := liveSettings(t, "", "tls_mode=verify-full")
+	held.HasPassword, held.Passfile, held.TLS.Identity = false, "", identity
+
+	if c := connectSettings(t, held); c.Authorization() != testserver.Owner {
+		t.Errorf("the certificate held in memory logged in as %s", c.Authorization())
+	}
+
+	cert, otherKey := selfSigned(t, "ann")
+
+	if held.TLS.Identity, err = IdentityFromDER([][]byte{cert}, otherKey); err != nil {
+		t.Fatal(err)
+	}
+
+	if c, err := held.Connect(context.Background()); err == nil {
+		_ = c.Close()
+
+		t.Error("a certificate no authority issued was taken")
 	}
 }

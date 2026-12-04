@@ -9,10 +9,4 @@ in [RULES.md](RULES.md).
 
 Code never cites this file (R-DOC-5).
 
-[M2 Connect](#m2-connect)
-
----
-
-## M2 Connect
-
-- A certificate held in memory: C-CONN-17.
+No open work: every row of CONFORMANCE.md is done.

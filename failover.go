@@ -264,7 +264,7 @@ func (s *Settings) proof(host Host, target Target) (Mechanism, error) {
 
 	if password, ok := s.PasswordFor(host); ok {
 		mechanism, binds = NewScram(password).WithChannelBinding(s.ChannelBinding).WithCache(s.KeyCache), true
-	} else if s.TLS.Certificate != "" {
+	} else if s.TLS.Certificate != "" || s.TLS.Identity != nil {
 		mechanism = Certificate{}
 	}
 
@@ -337,6 +337,12 @@ func (s *Settings) tlsConfig() (*tls.Config, error) {
 		}
 
 		config.RootCAs = roots
+	}
+
+	if s.TLS.Identity != nil {
+		config.Certificates = []tls.Certificate{s.TLS.Identity.pair}
+
+		return config, nil
 	}
 
 	if s.TLS.Certificate != "" {
