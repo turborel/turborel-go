@@ -25,14 +25,15 @@ const (
 )
 
 // Trusting is a TLS configuration that trusts the authorities of the PEM
-// file roots, alone.
+// file roots, alone, and takes TLS 1.3 alone, as a connection by settings
+// does by default.
 func Trusting(roots string) (*tls.Config, error) {
 	pool, err := Roots(roots, false)
 	if err != nil {
 		return nil, err
 	}
 
-	return &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12}, nil
+	return &tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS13}, nil
 }
 
 // Presenting is a TLS configuration that trusts the authorities of the

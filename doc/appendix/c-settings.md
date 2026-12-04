@@ -28,6 +28,8 @@ name each, as `OptionTLSMode`.
 | `tls_key` | | A PEM file of its private key | none |
 | `server_name` | | The name the server's certificate is checked against | the host's |
 | `database` | TURBOREL_DATABASE | The database, of those the server serves, an identifier *(extension)*; a URI's path names it too | none, the server's default |
+| `tls_least_version` | | `1.2` or `1.3`, the least version of TLS taken | `1.3` |
+| `tls_key_exchange` | | The key exchange groups offered, by commas, in order, as SERVER.TLS_KEY_EXCHANGE names them in any case; crypto/tls offers X25519MLKEM768, X25519, SECP256R1 and SECP384R1, and leaves the others out | `X25519MLKEM768,X25519,SECP256R1,SECP384R1` |
 | `role` | TURBOREL_ROLE | The role the session sets as it signs in, as SET ROLE of it would *(extension)* | none, the user's default role |
 
 A word, a number or a path that cannot be read is refused with SQLCODE

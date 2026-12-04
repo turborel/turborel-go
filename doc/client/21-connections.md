@@ -84,7 +84,9 @@ capabilities granted and the server's product. A Notice before Ready, as
 `Config` of its own, and `Open` a stream the program made, whose privacy
 and binding the program answers for.
 
-Over TLS, a `BindingMechanism`, as `Scram`, is bound to the connection
+`Trusting` and `Presenting` make TLS configurations that take TLS 1.3
+alone, as a connection by settings does by default; a program lowers
+`MinVersion` for a server of TLS 1.2 alone. Over TLS, a `BindingMechanism`, as `Scram`, is bound to the connection
 before its first bytes: by `tls-exporter` over TLS 1.3, by the server's
 certificate over TLS 1.2. A program opening a TLS stream of its own
 binds it by `ChannelOf` first. A `KeyCache` given to `Scram` keeps the

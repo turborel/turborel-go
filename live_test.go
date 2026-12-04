@@ -115,6 +115,9 @@ func liveTLS(t *testing.T, most uint16, present bool) Target {
 	}
 
 	config.MaxVersion = most
+	if most != 0 && most < config.MinVersion {
+		config.MinVersion = most
+	}
 
 	return TLS(s.Address, "localhost", config)
 }

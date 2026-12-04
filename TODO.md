@@ -9,16 +9,10 @@ in [RULES.md](RULES.md).
 
 Code never cites this file (R-DOC-5).
 
-[M2 Connect](#m2-connect) · [M5 Settings](#m5-settings)
+[M2 Connect](#m2-connect)
 
 ---
 
 ## M2 Connect
 
-- TLS 1.3 by default and its key exchange, a certificate held in memory:
-  C-CONN-16 and C-CONN-17.
-
-## M5 Settings
-
-- The settings of the TLS version and key exchange: C-OPT-22 and
-  C-OPT-23.
+- A certificate held in memory: C-CONN-17.

@@ -30,8 +30,10 @@ type TLSFiles struct {
 	Roots       string
 	SystemRoots bool
 	Certificate string
-	Key         string
-	ServerName  string
+	Key          string
+	ServerName   string
+	LeastVersion uint16
+	KeyExchange  []string
 }
 type Settings struct {
 	Hosts           []Host
@@ -79,7 +81,12 @@ as `TLSMode` says, under `TLSPrefer` connecting again over plain TCP to
 a server whose handshake fails. It proves a password, the settings' or
 `PasswordFor`'s, by SCRAM with the settings' channel binding and key
 cache; with none, the certificate `TLS.Certificate` names, else trust.
-It asks for every capability but compression and, if named, the
+Over TLS it takes TLS 1.3 alone, unless `tls_least_version` is `1.2`,
+and offers the key exchange groups of `tls_key_exchange` in its order,
+the hybrid X25519MLKEM768 first by default. crypto/tls offers
+X25519MLKEM768, X25519, SECP256R1 and SECP384R1; of the server's other
+groups, SECP256R1MLKEM768, MLKEM768 and MLKEM1024, none is offered, so a
+list of those alone is refused. It asks for every capability but compression and, if named, the
 connection attribute `application`, and names the `Database` and the
 `Role`, as Hello's tags 21 and 22. A URI's path names the database,
 percent-decoded; empty or `/` alone names none, and a path of two
@@ -94,7 +101,7 @@ with no INFORMATION_SCHEMA.REPLICAS taking changes.
 
 | SQLSTATE | When |
 |---|---|
-| 08001 | SQLCODE -919: a setting that cannot be read; a service file unread, malformed, or without the section; no user; no server kept, the message naming each address and why |
+| 08001 | SQLCODE -919: a setting that cannot be read, as a TLS version not 1.2 or 1.3, or a key exchange list of no group, a name no group has, a group twice, or none crypto/tls offers; a service file unread, malformed, or without the section; no user; no server kept, the message naming each address and why |
 | 28000 | SQLCODE -919: channel binding required by a connection that cannot bind; a password over plain TCP; the last server tried refused the user |
 | 0P000 | The role named is none, or granted neither to the user nor to PUBLIC; no connection is made |
 | 08006 | SQLCODE -919: a TLS file that cannot be read; verify-ca or verify-full with no authority trusted; a client certificate with no key |
@@ -107,7 +114,7 @@ The examples of [Settings](../user/09-settings.md).
 
 ## STANDARD
 
-[CLIENT Where settings come from], [CLIENT The connection URI], [CLIENT The service file], [CLIENT The password file], [CLIENT Several servers], [CLIENT TLS by mode] and [CLIENT The SCRAM key cache] of [Connection Settings, Pipelines and Pools](https://github.com/turborel/turborel/blob/main/doc/client/04-library-connections.md).
+[CLIENT Where settings come from], [CLIENT The connection URI], [CLIENT The service file], [CLIENT The password file], [CLIENT Several servers], [CLIENT TLS by mode], [CLIENT Versions and key exchange] and [CLIENT The SCRAM key cache] of [Connection Settings, Pipelines and Pools](https://github.com/turborel/turborel/blob/main/doc/client/04-library-connections.md).
 
 ## SEE ALSO
 

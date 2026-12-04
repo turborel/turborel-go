@@ -23,7 +23,8 @@ version 1, which it speaks itself, in Go alone, on the standard library, with no
 
 Its standard interface is a `database/sql` driver, registered as `turborel`, and a native API beside it, cancelled through `context`. Beneath it is a low-level
 client built to do all that Turborel's own client library,
-turborel-client, does: TCP, Unix sockets and Windows named pipes, TLS,
+turborel-client, does: TCP, Unix sockets and Windows named pipes, TLS
+(1.3 alone by default, with the hybrid X25519MLKEM768 key exchange),
 SCRAM-SHA-256 and SCRAM-SHA-256-PLUS, prepared statements and cursors,
 large objects, bulk copy, by row or by column, import and export, settings from a URI, the
 environment and service and password files, several servers, pipelines

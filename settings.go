@@ -49,7 +49,7 @@ func OptionKeys() []string {
 		OptionHost, OptionPort, OptionUser, OptionPassword, OptionTLSMode, OptionChannelBinding, OptionApplicationName,
 		OptionConnectTimeout, OptionService, OptionServiceFile, OptionPassfile, OptionTarget, OptionLoadBalance,
 		OptionTLSRoots, OptionTLSSystemRoots, OptionTLSCertificate, OptionTLSKey, OptionServerName,
-		OptionDatabase, OptionRole,
+		OptionDatabase, OptionRole, OptionTLSLeastVersion, OptionTLSKeyExchange,
 	}
 }
 
@@ -206,6 +206,12 @@ type TLSFiles struct {
 	Certificate string
 	Key         string
 	ServerName  string
+	// LeastVersion is the least TLS version taken, tls.VersionTLS13 unless
+	// tls_least_version says 1.2; 0, as tls.VersionTLS13.
+	LeastVersion uint16
+	// KeyExchange is the key exchange groups offered, in order, as the
+	// server names them; none, DefaultKeyExchange's.
+	KeyExchange []string
 }
 
 // Settings say how to connect.
@@ -337,6 +343,10 @@ func settingsOf(o Options) (*Settings, error) {
 	s.TLS.ServerName, _ = o.Get(OptionServerName)
 	s.Database, _ = o.Get(OptionDatabase)
 	s.Role, _ = o.Get(OptionRole)
+
+	if err := s.readTLSOffer(o); err != nil {
+		return nil, err
+	}
 
 	return s, s.readWords(o)
 }

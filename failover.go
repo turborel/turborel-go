@@ -310,7 +310,10 @@ func (s *Settings) ofRole(ctx context.Context, c *Conn) error {
 // TLSVerifyFull, both. Each presents the client's certificate if one is
 // named.
 func (s *Settings) tlsConfig() (*tls.Config, error) {
-	config := &tls.Config{MinVersion: tls.VersionTLS12}
+	config, err := s.TLS.offer()
+	if err != nil {
+		return nil, err
+	}
 
 	switch s.TLSMode {
 	case TLSDisable:

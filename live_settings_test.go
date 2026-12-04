@@ -2,6 +2,7 @@ package turborel
 
 import (
 	"context"
+	"crypto/tls"
 	"net"
 	"net/url"
 	"slices"
@@ -185,5 +186,28 @@ func TestLiveSettingsHosts(t *testing.T) {
 
 	if err == nil || !strings.Contains(err.Error(), closed) || !strings.Contains(err.Error(), "localhost (") {
 		t.Errorf("none kept: %v", err)
+	}
+}
+
+// TestLiveTLSOffer connects offering a TLS version and key exchange.
+//
+// Verifies: [CLIENT Versions and key exchange] a connection by settings
+// takes TLS 1.3 alone by default, agreeing its keys by the hybrid
+// X25519MLKEM768 the server takes; one told tls_least_version 1.2 and the
+// group X25519 alone agrees by X25519, over TLS 1.3 still, as the server
+// takes it [CLIENT Connecting].
+func TestLiveTLSOffer(t *testing.T) {
+	t.Parallel()
+
+	for query, group := range map[string]tls.CurveID{
+		"tls_mode=verify-full": tls.X25519MLKEM768,
+		"tls_mode=verify-full&tls_least_version=1.2&tls_key_exchange=x25519": tls.X25519,
+	} {
+		c := connectSettings(t, liveSettings(t, "", query))
+
+		secured, ok := c.stream.(*tls.Conn)
+		if !ok || secured.ConnectionState().CurveID != group || secured.ConnectionState().Version != tls.VersionTLS13 {
+			t.Errorf("%s secured the connection otherwise", query)
+		}
 	}
 }

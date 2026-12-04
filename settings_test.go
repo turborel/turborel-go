@@ -2,6 +2,7 @@ package turborel
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"os"
 	"path/filepath"
@@ -463,4 +464,53 @@ func TestMalformedHostsRefused(t *testing.T) {
 	if err := (&Options{}).Set("colour", "red"); err == nil {
 		t.Error("a setting of no name was set")
 	}
+}
+
+// TestTLSOffer reads the TLS version and key exchange a connection offers.
+//
+// Verifies: [CLIENT Versions and key exchange] TLS 1.3 alone by default,
+// TLS 1.2 too where tls_least_version is 1.2; the groups of
+// tls_key_exchange offered in its order, by default X25519MLKEM768,
+// X25519, SECP256R1 and SECP384R1, written in any case; a version not 1.2
+// or 1.3, a group no group has, one twice, or a list of none crypto/tls
+// offers refused before any connection (08001) [CLIENT Where settings
+// come from].
+func TestTLSOffer(t *testing.T) {
+	t.Parallel()
+
+	byDefault := mustSettings(t, "turborel://a@b/?tls_mode=require")
+
+	config, err := byDefault.tlsConfig()
+	if err != nil || config.MinVersion != tls.VersionTLS13 ||
+		!slices.Equal(config.CurvePreferences, []tls.CurveID{tls.X25519MLKEM768, tls.X25519, tls.CurveP256, tls.CurveP384}) {
+		t.Errorf("the default offer %+v, %v", config, err)
+	}
+
+	told := mustSettings(t, "turborel://a@b/?tls_mode=require&tls_least_version=1.2&tls_key_exchange=secp384r1,%20x25519")
+
+	config, err = told.tlsConfig()
+	if err != nil || config.MinVersion != tls.VersionTLS12 ||
+		!slices.Equal(config.CurvePreferences, []tls.CurveID{tls.CurveP384, tls.X25519}) {
+		t.Errorf("the offer told %+v, %v", config, err)
+	}
+
+	for _, bad := range []string{
+		"tls_least_version=1.1", "tls_key_exchange=X448", "tls_key_exchange=X25519,x25519", "tls_key_exchange=",
+		"tls_key_exchange=MLKEM1024",
+	} {
+		_, err := SettingsFromURI("turborel://a@b/?" + bad)
+		assertUnable(t, bad, err)
+	}
+}
+
+// mustSettings gives the settings of uri.
+func mustSettings(t *testing.T, uri string) *Settings {
+	t.Helper()
+
+	s, err := SettingsFromURI(uri)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return s
 }

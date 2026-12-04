@@ -644,7 +644,7 @@ From `doc/client/03-library.md`, The Client Library.
 | C-CONN-13 | The server's product and the session's authorization identifier, as Ready told them | `[CLIENT Connecting]` | done |
 | C-CONN-14 | Terminate: the transaction as SESSION.COMMIT_AT_END says, a failing commit's failure given, a Notice or Status before it read past; on a stream that bounds itself waiting at most the read timeout, else 60 seconds; on a stream given to `open`, as its maker set it | `[CLIENT Connecting]` | done |
 | C-CONN-15 | Closing a connection with a transaction open rolls it back first (ROLLBACK, then Terminate), whatever SESSION.COMMIT_AT_END says, as the language's database API expects; an ODBC SQLDisconnect with a manual-commit transaction open is refused, SQLSTATE 25000, and the connection kept | `[CLIENT Connecting]` | done |
-| C-CONN-16 | TLS 1.3 alone unless `tls_least_version` is 1.2; the key exchange groups of `tls_key_exchange` offered in its order, where the platform's TLS has them; a bad version or group list refused before any connection (SQLSTATE 08001) | `[CLIENT Connecting]` | not yet |
+| C-CONN-16 | TLS 1.3 alone unless `tls_least_version` is 1.2; the key exchange groups of `tls_key_exchange` offered in its order, where the platform's TLS has them; a bad version or group list refused before any connection (SQLSTATE 08001) | `[CLIENT Connecting]` | done |
 | C-CONN-17 | A client certificate chain and key held in memory presented in place of `tls_certificate` and `tls_key`, never written to a file; replaced for the connections made after | `[CLIENT Connecting]` | not yet |
 
 ### Timeouts
@@ -841,8 +841,8 @@ From `doc/client/04-library-connections.md`, Connection Settings, Pipelines and 
 | C-OPT-19 | TURBOREL_HOST, _PORT, _USER, _PASSWORD, _TLS_MODE, _APPLICATION_NAME, _CONNECT_TIMEOUT, _SERVICE, _SERVICE_FILE and _PASSFILE; one set but empty gives nothing | `[CLIENT Where settings come from]` | done |
 | C-OPT-20 | The environment read through a function the program gives | `[CLIENT Where settings come from]` | done |
 | C-OPT-21 | A setting that cannot be read, a service file unread or without the section, or no user, refused (SQLSTATE 08001) | `[CLIENT Where settings come from]` | done |
-| C-OPT-22 | `tls_least_version`: `1.2` or `1.3`; `1.3` | `[CLIENT Where settings come from]` | not yet |
-| C-OPT-23 | `tls_key_exchange`: the key exchange groups, by commas, in order; `X25519MLKEM768,X25519,SECP256R1,SECP384R1` | `[CLIENT Where settings come from]` | not yet |
+| C-OPT-22 | `tls_least_version`: `1.2` or `1.3`; `1.3` | `[CLIENT Where settings come from]` | done |
+| C-OPT-23 | `tls_key_exchange`: the key exchange groups, by commas, in order; `X25519MLKEM768,X25519,SECP256R1,SECP384R1` | `[CLIENT Where settings come from]` | done |
 | C-OPT-24 | `database`: the database of those the server serves, an identifier *(extension)*; none, the server's default | `[CLIENT Where settings come from]` | done |
 | C-OPT-25 | `role`: the role the session sets as it signs in, as SET ROLE of it would *(extension)*; none, the user's default role | `[CLIENT Where settings come from]` | done |
 | C-OPT-26 | TURBOREL_DATABASE and TURBOREL_ROLE | `[CLIENT Where settings come from]` | done |
