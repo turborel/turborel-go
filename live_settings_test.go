@@ -141,7 +141,9 @@ func TestLiveSettingsModes(t *testing.T) {
 // by a client certificate.
 //
 // Verifies: [CLIENT TLS by mode] a host that is a path is the server's
-// Unix socket, over which no TLS is used whatever the mode; with no
+// Unix socket, over which no TLS is used whatever the mode, so settings
+// of it alone connect under verify-full, the default, with no authority
+// trusted; with no
 // password and a client certificate named, the certificate proves the
 // user [CLIENT Connecting by settings].
 func TestLiveSettingsLocalAndCertificate(t *testing.T) {
@@ -150,7 +152,11 @@ func TestLiveSettingsLocalAndCertificate(t *testing.T) {
 	s := liveServer(t)
 
 	if s.Socket != "" {
-		local := liveSettings(t, url.PathEscape(s.Socket), "tls_mode=verify-full")
+		// verify-full, the default, with no authority trusted: a socket
+		// uses no TLS, so it needs none.
+		local := liveSettings(t, url.PathEscape(s.Socket), "")
+		local.TLS.Roots = ""
+
 		if c := connectSettings(t, local); c.target == nil || c.target.IsTLS() || c.target.IsPlainTCP() {
 			t.Errorf("the socket connected over %v", c.target)
 		}
