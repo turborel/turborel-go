@@ -3,6 +3,7 @@ package turborel
 import (
 	"bufio"
 	"context"
+	"io"
 	"net"
 	"testing"
 	"time"
@@ -74,6 +75,25 @@ func (f *fake) failure(sqlcode int32, sqlstate string) {
 	f.reply(kindError, func(w *writer) { w.failure(&Error{SQLCode: sqlcode, SQLState: sqlstate, Message: "fake"}) })
 }
 
+// endConnection ends a scripted server's connection as a server does
+// [PROTOCOL The end of a connection]: its last reply written, it shuts
+// down its side, reads and throws away what the client still sends, until
+// the client closes, 64 KiB are read or a second passes, and closes. A
+// pipe, which has no side to shut down, closes at once, as a named pipe
+// does.
+func endConnection(conn net.Conn) {
+	defer func() { _ = conn.Close() }()
+
+	tcp, ok := conn.(*net.TCPConn)
+	if !ok {
+		return
+	}
+
+	_ = tcp.CloseWrite()
+	_ = tcp.SetReadDeadline(time.Now().Add(time.Second))
+	_, _ = io.CopyN(io.Discard, tcp, 64<<10)
+}
+
 // serve runs script as the server's end of a pipe, giving the client's
 // end; the test waits for the script to end.
 func serve(t *testing.T, script func(f *fake)) net.Conn {
@@ -84,7 +104,7 @@ func serve(t *testing.T, script func(f *fake)) net.Conn {
 
 	go func() {
 		defer close(done)
-		defer func() { _ = server.Close() }()
+		defer endConnection(server)
 
 		script(&fake{t: t, conn: server, r: bufio.NewReader(server)})
 	}()

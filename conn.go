@@ -267,11 +267,7 @@ func (c *Conn) needs(name string) error {
 // the mechanism must accept, or an Error.
 func (c *Conn) exchange(hello helloRequest, mechanism Mechanism) error {
 	if err := c.send(hello); err != nil {
-		if refused := c.refusedBeforeHello(); refused != nil {
-			return refused
-		}
-
-		return err
+		return err // A refusal before Hello is the Error its write failing reads.
 	}
 
 	for {
@@ -285,24 +281,6 @@ func (c *Conn) exchange(hello helloRequest, mechanism Mechanism) error {
 			return err
 		}
 	}
-}
-
-// refusedBeforeHello reads the one frame a server sends that refused the
-// connection before Hello, as past SERVER.MAX_CONNECTIONS (08004)
-// [PROTOCOL A refusal before Hello]: its Error's failure, or nil if no
-// Error came.
-func (c *Conn) refusedBeforeHello() *Error {
-	_ = c.stream.SetDeadline(deadlineOf(c.step)) // A stream that takes no deadline is bounded by its maker.
-
-	if kind, body, err := readFrame(c.r, c.maxBody, false); err == nil {
-		if rep, err := decodeReply(kind, body); err == nil {
-			if refused, ok := rep.(errorReply); ok {
-				return refused.failure
-			}
-		}
-	}
-
-	return nil
 }
 
 // loginStep takes one reply of the login: true once Ready has come.

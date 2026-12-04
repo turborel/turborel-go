@@ -159,7 +159,7 @@ func listen(t *testing.T, scripts ...func(f *fake)) uint16 {
 				script(&fake{t: t, conn: conn, r: bufio.NewReader(conn)})
 			}
 
-			_ = conn.Close()
+			endConnection(conn)
 		}
 	}()
 

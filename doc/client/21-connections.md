@@ -106,6 +106,12 @@ SERVER_VERSION, SERVER_READ_ONLY, CATALOG and OWNER. `Ping` asks whether
 the server and the connection are alive, with `ping` granted. A context
 done while a call waits gives the call up, the connection lost.
 
+A server ends every connection the same way: its last reply, then the
+end of the stream, reading for a while what the client still sends. A
+write that fails as the server has closed reads that last reply, past
+any before it, and gives the server's Error, not 08006, with requests
+pipelined behind the one refused; each call after fails by that Error.
+
 `Terminate` ends the session as SESSION.COMMIT_AT_END says, reading the
 server's replies until it closes, past a Notice or Status, an Error's
 failure given; on a stream that takes deadlines, `Open`'s too, it waits

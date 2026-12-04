@@ -64,7 +64,38 @@ func (c *Conn) sendEncoded(frames []byte) error {
 	_ = c.stream.SetDeadline(deadlineOf(c.step)) // A stream that takes no deadline is bounded by its maker.
 
 	if _, err := c.stream.Write(frames); err != nil {
+		if said := c.lastWord(); said != nil {
+			return c.loseBy(said)
+		}
+
 		return c.loseBy(ioFailed(verbSend, err))
+	}
+
+	return nil
+}
+
+// lastWordWithin bounds the reading of a server's last reply once a write
+// failed: the server keeps its side open after it, reading, for a second
+// [PROTOCOL The end of a connection].
+const lastWordWithin = time.Second
+
+// lastWord reads, once a write failed, what the server sent before it
+// closed: its last reply, an Error, read past any reply before it to the
+// end of the stream, as the server ends every connection by its last
+// reply, then the end, though the client had sent more [PROTOCOL The end
+// of a connection]. nil if no Error came, as of a connection lost.
+func (c *Conn) lastWord() *Error {
+	_ = c.stream.SetDeadline(deadlineOf(lastWordWithin)) // A stream that takes no deadline is bounded by its maker.
+
+	// Read to the end of the stream, or a connection lost, with no Error
+	// before it.
+	for kind, body, unread := readFrame(c.r, c.maxBody, c.compressing); unread == nil; kind, body, unread = readFrame(
+		c.r, c.maxBody, c.compressing) {
+		if rep, undecoded := decodeReply(kind, body); undecoded == nil {
+			if said, ok := rep.(errorReply); ok {
+				return said.failure
+			}
+		}
 	}
 
 	return nil
