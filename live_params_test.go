@@ -64,16 +64,17 @@ func TestLiveRowsOfLOBMarks(t *testing.T) {
 	}
 }
 
-// TestLiveMarkCut warns of a `?`'s value cut to its type.
+// TestLiveMarkCut warns of a `?`'s value cut to its column's type.
 //
-// Verifies: [CLIENT Running statements] a `?`'s value longer than the type
-// its place gives it is cut to that type as it is cast, and the statement
-// completes with the warning 01004, executed again too: an INSERT's and
-// an UPDATE's value, of the column's type, and a comparison operand, of
-// the other operand's, whose cut value is compared, with ORDER BY or
-// without; a value that fits
-// warns of nothing; a literal too long refused, 22001 [CLIENT Prepared
-// statements].
+// Verifies: [CLIENT Running statements] a `?`'s value longer than the
+// column it is stored in is cut to that type as it is cast, and the
+// statement completes with the warning 01004, executed again too: an
+// INSERT's and an UPDATE's value; a value that fits warns of nothing; a
+// comparison operand is never cut, so a longer string matches no row and
+// warns of nothing, with ORDER BY or without, and the value it would be
+// cut to matches; one longer than the longest string, 32767 characters,
+// is refused with 07006, never cut; a literal too long refused, 22001
+// [CLIENT Prepared statements].
 func TestLiveMarkCut(t *testing.T) {
 	t.Parallel()
 
@@ -114,15 +115,36 @@ func TestLiveMarkCut(t *testing.T) {
 		t.Errorf("update completed %s", o.Completion.SQLState)
 	}
 
-	for _, order := range []string{" ORDER BY K", ""} {
-		compared := cut("SELECT K FROM CUT_TEST.V WHERE S = ?"+order, Char("abcdefgh"))
-		if state, _ := c.Warning(); state != "01004" || len(compared.Rows) != 2 {
-			t.Errorf("a comparison%s gave %v, %s", order, compared.Rows, state)
-		}
-	}
+	comparedUncut(t, c, cut)
 
 	if got := mustRun(t, c, "SELECT S FROM CUT_TEST.V ORDER BY K").Rows; len(got) != 3 || got[0][0] != Char("abcde") ||
 		got[2][0] != Char("uvwxy") {
 		t.Errorf("stored %v", got)
 	}
+}
+
+// comparedUncut checks a comparison operand is never cut: a longer string
+// matches no row, warning of nothing, the stored value matches, and one
+// past the longest string is refused, 07006.
+func comparedUncut(t *testing.T, c *Conn, cut func(sql string, values ...Value) *Outcome) {
+	t.Helper()
+
+	for _, order := range []string{" ORDER BY K", ""} {
+		compared := cut("SELECT K FROM CUT_TEST.V WHERE S = ?"+order, Char("abcdefgh"))
+		if state, _ := c.Warning(); state != "" || len(compared.Rows) != 0 {
+			t.Errorf("a comparison%s gave %v, %s", order, compared.Rows, state)
+		}
+
+		if fits := cut("SELECT K FROM CUT_TEST.V WHERE S = ?"+order, Char("abcde")); len(fits.Rows) != 2 {
+			t.Errorf("a comparison%s of the stored value gave %v", order, fits.Rows)
+		}
+	}
+
+	longest, err := c.Prepare(context.Background(), "SELECT K FROM CUT_TEST.V WHERE S = ?")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = c.Execute(context.Background(), longest, []Value{Char(strings.Repeat("a", 32768))})
+	assertState(t, err, "07006")
 }
