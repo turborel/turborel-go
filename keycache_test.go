@@ -17,29 +17,32 @@ import (
 func TestKeyCacheEntries(t *testing.T) {
 	t.Parallel()
 
+	// A password long enough that no tag holds it by chance.
+	const password = "a password of the cache's test"
+
 	c := NewKeyCache()
 	salt := []byte("salt")
 
-	first := c.derived("pw", salt, 1)
-	if again := c.derived("pw", salt, 1); !bytes.Equal(first.client, again.client) {
+	first := c.derived(password, salt, 1)
+	if again := c.derived(password, salt, 1); !bytes.Equal(first.client, again.client) {
 		t.Error("the keys found differ from those derived")
 	}
 
 	c.derived("other", salt, 1)
-	c.derived("pw", []byte("pepper"), 1)
-	c.derived("pw", salt, 2)
+	c.derived(password, []byte("pepper"), 1)
+	c.derived(password, salt, 2)
 
 	if hits, misses := c.Lookups(); hits != 1 || misses != 4 || c.Len() != 4 {
 		t.Errorf("hits %d, misses %d, held %d", hits, misses, c.Len())
 	}
 
 	for _, e := range c.held {
-		if bytes.Contains(e.tag, []byte("pw")) {
+		if bytes.Contains(e.tag, []byte(password)) {
 			t.Error("an entry holds the password")
 		}
 	}
 
-	c.forget("pw", salt, 1)
+	c.forget(password, salt, 1)
 
 	if c.Len() != 3 || c.String() != "KeyCache(..)" {
 		t.Errorf("held %d after forgetting", c.Len())
@@ -48,10 +51,10 @@ func TestKeyCacheEntries(t *testing.T) {
 	c.Clear()
 
 	for i := range keyCacheEntries + 1 {
-		c.derived("pw", []byte(strconv.Itoa(i)), 1)
+		c.derived(password, []byte(strconv.Itoa(i)), 1)
 	}
 
-	if c.Len() != keyCacheEntries || c.find(scramHMAC(c.secret, []byte("pw")), []byte("0"), 1) >= 0 {
+	if c.Len() != keyCacheEntries || c.find(scramHMAC(c.secret, []byte(password)), []byte("0"), 1) >= 0 {
 		t.Errorf("held %d, the oldest kept", c.Len())
 	}
 }
