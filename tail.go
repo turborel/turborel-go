@@ -33,6 +33,8 @@ const (
 	tailTime       byte = 18
 	tailDeclared   byte = 19
 	tailCalled     byte = 20
+	tailDatabase   byte = 21
+	tailRole       byte = 22
 )
 
 // The bounds of a message's attributes [PROTOCOL The tail].
@@ -106,6 +108,14 @@ func (w *writer) attributes(tag byte, attributes []Attribute) {
 	for _, a := range attributes {
 		w.str(a.Name)
 		w.str(a.Value)
+	}
+}
+
+// named writes tag and name, unless name is empty: none named.
+func (w *writer) named(tag byte, name string) {
+	if name != "" {
+		w.u8(tag)
+		w.str(name)
 	}
 }
 

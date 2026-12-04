@@ -198,7 +198,7 @@ func logIn(ctx context.Context, s stream, l login) (*Conn, error) {
 // told it.
 func (c *Conn) Authorization() string { return c.authorization }
 
-// Server gives the server's product, as "turborel 0.0.0 (alpha)".
+// Server gives the server's product, as "turborel 0.1.0".
 func (c *Conn) Server() string { return c.server }
 
 // Granted says whether the server granted the capability name.

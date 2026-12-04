@@ -303,7 +303,7 @@ func TestChangeUserSteps(t *testing.T) {
 			w.str("BOB")
 			w.buf = append(w.buf, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16)
 			w.strs(nil)
-			w.str("turborel 0.0.0 (alpha)")
+			w.str("turborel 0.1.0")
 		})
 	})
 

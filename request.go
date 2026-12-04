@@ -64,6 +64,8 @@ type helloRequest struct {
 	initial      []byte
 	capabilities []string
 	attributes   []Attribute
+	database     string
+	role         string
 }
 
 func (q helloRequest) encode(w *writer) {
@@ -74,6 +76,8 @@ func (q helloRequest) encode(w *writer) {
 		w.bytes(q.initial)
 		w.strs(q.capabilities)
 		w.attributes(tailAttributes, q.attributes)
+		w.named(tailDatabase, q.database)
+		w.named(tailRole, q.role)
 	})
 }
 
@@ -241,6 +245,7 @@ type changeUserRequest struct {
 	user      string
 	mechanism string
 	initial   []byte
+	role      string
 }
 
 func (q changeUserRequest) encode(w *writer) {
@@ -248,6 +253,7 @@ func (q changeUserRequest) encode(w *writer) {
 		w.str(q.user)
 		w.str(q.mechanism)
 		w.bytes(q.initial)
+		w.named(tailRole, q.role)
 	})
 }
 

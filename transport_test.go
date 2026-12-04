@@ -162,7 +162,7 @@ func TestOpenWithoutDeadlines(t *testing.T) {
 		w.str("ANN")
 		w.buf = append(w.buf, make([]byte, keyBytes)...)
 		w.strs(nil)
-		w.str("turborel 0.0.0 (alpha)")
+		w.str("turborel 0.1.0")
 	})
 
 	var sent bytes.Buffer
@@ -250,7 +250,7 @@ func assertDefaultOffer(t *testing.T) {
 	t.Helper()
 
 	all := Capabilities()
-	if len(all) != 22 || all[0] != CapabilityNotices || all[21] != CapabilityColumns {
+	if len(all) != 24 || all[0] != CapabilityNotices || all[23] != CapabilityRole {
 		t.Errorf("capabilities %q", all)
 	}
 
@@ -258,7 +258,7 @@ func assertDefaultOffer(t *testing.T) {
 	asked := d.Capabilities
 
 	if slices.Contains(asked, CapabilityCompression) || !slices.Contains(asked, CapabilityDeclaredTypes) ||
-		!slices.Contains(asked, CapabilityColumns) || len(asked) != 21 || d.CompressFrom != 1024 {
+		!slices.Contains(asked, CapabilityRole) || len(asked) != 23 || d.CompressFrom != 1024 {
 		t.Errorf("default offer %+v", d)
 	}
 }
@@ -267,10 +267,11 @@ func assertDefaultOffer(t *testing.T) {
 //
 // Verifies: [CLIENT What a connection asks for] by default every
 // capability but compression, in the protocol's order, `declared-types`,
-// `parameter-modes`, `debugger` and `columns` among them [PROTOCOL
-// Capabilities]; an offer of none; one of compression added once;
-// connection attributes added. A connection waits 30 seconds to connect and log in, and without limit
-// after, by default [CLIENT Timeouts].
+// `parameter-modes`, `debugger`, `columns`, `database` and `role` among
+// them [PROTOCOL Capabilities]; an offer of none; one of compression added
+// once; connection attributes added. A connection waits 30 seconds to
+// connect and log in, and without limit after, by default [CLIENT
+// Timeouts].
 func TestOffers(t *testing.T) {
 	t.Parallel()
 
@@ -279,7 +280,7 @@ func TestOffers(t *testing.T) {
 	d := DefaultOffer()
 
 	z := d.Compressed().Compressed()
-	if n := len(z.Capabilities); n != 22 || len(NoOffer().Capabilities) != 0 {
+	if n := len(z.Capabilities); n != 24 || len(NoOffer().Capabilities) != 0 {
 		t.Errorf("compressed offer of %d", n)
 	}
 

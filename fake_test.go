@@ -65,7 +65,7 @@ func (f *fake) ready(capabilities ...string) {
 		w.str("ANN")
 		w.buf = append(w.buf, make([]byte, keyBytes)...)
 		w.strs(capabilities)
-		w.str("turborel 0.0.0 (alpha)")
+		w.str("turborel 0.1.0")
 	})
 }
 

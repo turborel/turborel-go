@@ -68,7 +68,7 @@ The examples of [Errors and Diagnostics](../user/10-errors.md).
 
 ## STANDARD
 
-[PROTOCOL Errors and notices], [PROTOCOL Error 'E'] and [PROTOCOL Composite fields] of [The Native Protocol](https://github.com/turborel/turborel/blob/main/doc/client/05-protocol.md); [CLIENT What the server tells] of [The Client Library](https://github.com/turborel/turborel/blob/main/doc/client/02-library.md).
+[PROTOCOL Errors and notices], [PROTOCOL Error 'E'] and [PROTOCOL Composite fields] of [The Native Protocol](https://github.com/turborel/turborel/blob/main/doc/client/05-protocol.md); [CLIENT What the server tells] of [The Client Library](https://github.com/turborel/turborel/blob/main/doc/client/03-library.md).
 
 ## SEE ALSO
 

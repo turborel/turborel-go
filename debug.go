@@ -27,6 +27,7 @@ const (
 	debugResume      byte = 6
 	debugInterrupt   byte = 7
 	debugStack       byte = 8
+	debugText        byte = 9
 )
 
 // What a Debugged gives [PROTOCOL Debugged 'V'].
@@ -35,6 +36,7 @@ const (
 	debuggedBreakpoint  byte = 1
 	debuggedBreakpoints byte = 2
 	debuggedStack       byte = 3
+	debuggedText        byte = 4
 )
 
 // Why a session paused [PROTOCOL Event 'W'].
@@ -93,9 +95,9 @@ const (
 	// EventTimedOut says the target, paused past
 	// DEBUGGER.PAUSE_TIMEOUT_MS, went on by itself.
 	EventTimedOut EventKind = 1
-	// EventCancelled says the target's statement was cancelled while it
+	// EventCanceled says the target's statement was cancelled while it
 	// was paused.
-	EventCancelled EventKind = 2
+	EventCanceled EventKind = 2
 	// EventEnded says the target's session ended: the debugger is
 	// detached.
 	EventEnded EventKind = 3
@@ -108,11 +110,15 @@ type DebugEvent struct {
 	Pause *Pause
 }
 
-// Pause is a paused session: at the breakpoint of number Breakpoint, or,
-// of 0, at the end of a step or as the debugger asked; and its call
-// stack, the outermost frame first, the paused statement's last.
+// Pause is a paused session: its Number, from 1, which Resume names it
+// by; at the breakpoint of number Breakpoint, or, of 0, at the end of a
+// step or as the debugger asked; Failed, the error judging the
+// breakpoint's condition, if it could not be judged, else empty; and its
+// call stack, the outermost frame first, the paused statement's last.
 type Pause struct {
+	Number     uint64
 	Breakpoint uint32
+	Failed     string
 	Frames     []StackFrame
 }
 
@@ -163,6 +169,7 @@ type FrameCursor struct {
 type debugRequest struct {
 	what       byte
 	connection uint64
+	pause      uint64
 	kind       RoutineKind
 	routine    QualifiedName
 	line       uint32
@@ -187,7 +194,12 @@ func (q debugRequest) encode(w *writer) {
 		case debugClear:
 			w.u32(q.number)
 		case debugResume:
+			w.u64(q.pause)
 			w.u8(byte(q.action))
+		case debugText:
+			w.u8(byte(q.kind))
+			w.str(q.routine.Schema)
+			w.str(q.routine.Name)
 		}
 	})
 }
@@ -207,6 +219,15 @@ type debuggedReply struct {
 	connection  uint64
 	breakpoints []Breakpoint
 	pause       *Pause
+	text        RoutineText
+}
+
+// RoutineText is the text of a routine's or a trigger's definition, which
+// a breakpoint's line and a frame's place count in, and the routine's
+// specific name, or the trigger's name.
+type RoutineText struct {
+	Routine QualifiedName
+	Text    string
 }
 
 // eventReply is an Event [PROTOCOL Event 'W'].
@@ -235,6 +256,8 @@ func (r *reader) debugged() debuggedReply {
 		if r.flag() {
 			d.pause = r.pause()
 		}
+	case debuggedText:
+		d.text = RoutineText{Routine: r.qualifiedName(), Text: r.str()}
 	default:
 		r.fail(fmt.Sprintf("no Debugged is of kind %d", d.what))
 	}
@@ -265,7 +288,7 @@ func (r *reader) event() eventReply {
 	switch e.Kind {
 	case EventPaused:
 		e.Pause = r.pause()
-	case EventTimedOut, EventCancelled, EventEnded:
+	case EventTimedOut, EventCanceled, EventEnded:
 	default:
 		r.fail(fmt.Sprintf("no Event is of kind %d", e.Kind))
 	}
@@ -275,7 +298,7 @@ func (r *reader) event() eventReply {
 
 // pause reads a pause: its reason, then its frames.
 func (r *reader) pause() *Pause {
-	p := &Pause{}
+	p := &Pause{Number: r.u64()}
 
 	switch reason := r.u8(); reason {
 	case pauseAtBreakpoint:
@@ -283,6 +306,10 @@ func (r *reader) pause() *Pause {
 	case pauseStepped:
 	default:
 		r.fail(fmt.Sprintf("no pause is for reason %d", reason))
+	}
+
+	if r.flag() {
+		p.Failed = r.str()
 	}
 
 	n := r.count()

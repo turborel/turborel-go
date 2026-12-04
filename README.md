@@ -7,7 +7,7 @@
 
 > turborel-go is in alpha, meaning, version 0.0.0. Its version is the
 > number of the Turborel release it is made for, and the alpha is made
-> for Turborel 0.0.0, which speaks protocol version 1. Anything may
+> for Turborel 0.1.0, which speaks protocol version 1. Anything may
 > change from one build to the next, API and behaviour alike. See
 > [VERSIONING.md](VERSIONING.md). The latest Turborel alpha is built for
 > Linux, macOS and Windows as the pre-release

@@ -67,7 +67,7 @@ fmt.Println(err)
 
 _, err = turborel.ConnectLocal(ctx, socket, "ANN", turborel.NewScram("wrong"))
 fmt.Println(err)
-// turborel 0.0.0 (alpha), as ANN
+// turborel 0.1.0, as ANN
 // ANN +00:00
 // <nil>
 // scram-sha-256-plus ANN

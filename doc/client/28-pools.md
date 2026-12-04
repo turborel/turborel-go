@@ -75,7 +75,7 @@ The examples of [Pipelines and Pools](../user/08-pipelines-and-pools.md).
 
 ## STANDARD
 
-[CLIENT Pools] of [Settings, Pipelines and Pools](https://github.com/turborel/turborel/blob/main/doc/client/02-library-connections.md).
+[CLIENT Pools] of [Connection Settings, Pipelines and Pools](https://github.com/turborel/turborel/blob/main/doc/client/04-library-connections.md).
 
 ## SEE ALSO
 

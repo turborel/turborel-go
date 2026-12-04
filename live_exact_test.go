@@ -130,7 +130,10 @@ func TestLiveNumberPastLimits(t *testing.T) {
 		assertFailure(t, err, -103, "42000", "")
 	}
 
-	for _, sql := range []string{"VALUES CAST('1e39' AS NUMERIC(38,0))", "VALUES CAST('1e400' AS DOUBLE PRECISION)"} {
+	for _, sql := range []string{
+		"VALUES CAST('" + past + "' AS NUMERIC(38,0))", "VALUES CAST('1e39' AS NUMERIC(38,0))",
+		"VALUES CAST('1e400' AS DOUBLE PRECISION)",
+	} {
 		_, err := c.Query(ctx, sql)
 		assertState(t, err, "22003")
 	}
@@ -140,6 +143,6 @@ func TestLiveNumberPastLimits(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, err = c.Execute(ctx, insert, []Value{Char("1e39")})
+	_, err = c.Execute(ctx, insert, []Value{Char(past)})
 	assertState(t, err, "22003")
 }

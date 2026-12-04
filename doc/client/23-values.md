@@ -66,7 +66,7 @@ The examples of [Running Queries](../user/03-queries.md).
 
 ## STANDARD
 
-[PROTOCOL Data types], [PROTOCOL Values] and [PROTOCOL JSON values] of [The Native Protocol](https://github.com/turborel/turborel/blob/main/doc/client/05-protocol.md); [CLIENT XML values] and [CLIENT UUIDs] of [The Client Library](https://github.com/turborel/turborel/blob/main/doc/client/02-library.md).
+[PROTOCOL Data types], [PROTOCOL Values] and [PROTOCOL JSON values] of [The Native Protocol](https://github.com/turborel/turborel/blob/main/doc/client/05-protocol.md); [CLIENT XML values] and [CLIENT UUIDs] of [The Client Library](https://github.com/turborel/turborel/blob/main/doc/client/03-library.md).
 
 ## SEE ALSO
 

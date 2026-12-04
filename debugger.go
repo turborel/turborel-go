@@ -92,10 +92,25 @@ func (d *Debugger) Breakpoints(ctx context.Context) ([]Breakpoint, error) {
 	return got.breakpoints, nil
 }
 
-// Resume tells the paused target how to go on: StepInto, StepOver,
-// StepOut or Continue. One not paused is refused with SQLSTATE TBD01.
-func (d *Debugger) Resume(ctx context.Context, how ResumeAction) error {
-	return d.done(ctx, debugRequest{what: debugResume, action: how})
+// Resume tells the target, paused in the pause of number pause, as its
+// event and its stack give it, how to go on: StepInto, StepOver, StepOut
+// or Continue. A target not paused, a Resume of another pause, or a
+// second Resume of one, is refused with SQLSTATE TBD01, nothing changed.
+func (d *Debugger) Resume(ctx context.Context, pause uint64, how ResumeAction) error {
+	return d.done(ctx, debugRequest{what: debugResume, pause: pause, action: how})
+}
+
+// Text gives the text of the definition of the routine of kind named
+// routine, as Break names it, or of the trigger routine, which a
+// breakpoint's line and a frame's place count in. One the user holds no
+// DEBUG on is refused with SQLSTATE 42000, SQLCODE -104.
+func (d *Debugger) Text(ctx context.Context, kind RoutineKind, routine QualifiedName) (RoutineText, error) {
+	got, err := d.ask(ctx, debugRequest{what: debugText, kind: kind, routine: routine}, debuggedText)
+	if err != nil {
+		return RoutineText{}, err
+	}
+
+	return got.text, nil
 }
 
 // Interrupt tells the running target to pause at the next statement it

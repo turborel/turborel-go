@@ -20,6 +20,10 @@ var live *testserver.Server //nolint:gochecknoglobals // The one server TestMain
 func TestMain(m *testing.M) {
 	if spec, ok := testserver.Spec(); ok {
 		server, err := testserver.Start(spec)
+		if err == nil {
+			err = signsInByCertificate(server)
+		}
+
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "live server:", err)
 			os.Exit(1) //nolint:forbidigo // TestMain ends the test binary when its server cannot start.
@@ -35,6 +39,37 @@ func TestMain(m *testing.M) {
 	}
 
 	os.Exit(code) //nolint:forbidigo // TestMain gives the tests' result as the binary's.
+}
+
+// signsInByCertificate lets the server's owner sign in by its password or
+// a certificate, as a user signs in by a certificate only once SIGN IN BY
+// says so, and lets the server take TLS 1.2 beside 1.3, so the binding of
+// both is tested.
+func signsInByCertificate(s *testserver.Server) error {
+	config, err := Trusting(s.Files.CA)
+	if err != nil {
+		return err
+	}
+
+	c, err := ConnectTo(context.Background(), TLS(s.Address, "localhost", config), testserver.Owner, Trust{}, nil)
+	if err != nil {
+		return err
+	}
+
+	defer func() { _ = c.Close() }()
+
+	c.SetAutocommit(true)
+
+	for _, sql := range []string{
+		"ALTER USER " + testserver.Owner + " SIGN IN BY PASSWORD OR CERTIFICATE",
+		"SET DATABASE SERVER.TLS_LEAST_VERSION = '1.2'",
+	} {
+		if _, err := c.Query(context.Background(), sql); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 // liveServer gives the live server, skipping the test where none runs.
@@ -173,7 +208,7 @@ func TestLiveTrust(t *testing.T) {
 
 	for _, target := range targets {
 		c := liveConnect(t, target, Trust{}, nil)
-		if c.Authorization() != testserver.Owner || c.Server() != "turborel 0.0.0 (alpha)" {
+		if c.Authorization() != testserver.Owner || c.Server() != "turborel 0.1.0" {
 			t.Errorf("%v: authorization %q, server %q", target, c.Authorization(), c.Server())
 		}
 
@@ -331,7 +366,7 @@ func TestLiveStatus(t *testing.T) {
 	c := liveConnect(t, liveTLS(t, 0, false), Trust{}, nil)
 	want := map[string]string{
 		StatusAuthorization: testserver.Owner, StatusSchema: testserver.Owner, StatusReadOnly: "NO",
-		StatusServerVersion: "turborel 0.0.0 (alpha)", StatusServerReadOnly: "NO", StatusCatalog: "TURBOREL",
+		StatusServerVersion: "turborel 0.1.0", StatusServerReadOnly: "NO", StatusCatalog: "TURBOREL",
 		StatusOwner: "YES", "TRANSACTION.ISOLATION": "READ COMMITTED", "SESSION.TIME_ZONE": "+00:00",
 	}
 

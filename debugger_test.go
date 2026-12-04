@@ -19,12 +19,16 @@ func writeBreakpoint(w *writer, b Breakpoint) {
 // writePause writes p as a Debugged or an Event carries it, each frame
 // of one parameter.
 func writePause(w *writer, p *Pause) {
+	w.u64(p.Number)
+
 	if p.Breakpoint == 0 {
 		w.u8(pauseStepped)
 	} else {
 		w.u8(pauseAtBreakpoint)
 		w.u32(p.Breakpoint)
 	}
+
+	w.given(p.Failed)
 
 	w.u32(count32(len(p.Frames)))
 
@@ -72,7 +76,7 @@ func (f *fake) debugAsked() byte {
 
 // stepped is a pause at the end of a step, of one frame of X = 1.
 func stepped() *Pause {
-	return &Pause{Frames: []StackFrame{{
+	return &Pause{Number: 2, Failed: "SQLCODE -301 (SQLSTATE 22012): division by zero", Frames: []StackFrame{{
 		Visible: true, Parameters: []Variable{{Name: "X", Type: "INTEGER", Value: DecimalOf(1, 0)}},
 	}}}
 }
@@ -99,12 +103,19 @@ func debugScript(f *fake) {
 				writePause(w, stepped())
 			})
 		},
+		func() {
+			f.debugged(debuggedText, func(w *writer) {
+				w.str("S")
+				w.str("P_1")
+				w.str("CREATE PROCEDURE P() BEGIN END")
+			})
+		},
 		func() { f.done(false) },
 	}
 
 	asks := []byte{
 		debugIdentify, debugAttach, debugBreak, debugClear, debugBreakpoints, debugResume, debugInterrupt,
-		debugStack, debugDetach,
+		debugStack, debugText, debugDetach,
 	}
 
 	for i, reply := range replies {
@@ -119,8 +130,9 @@ func debugScript(f *fake) {
 // TestDebuggerCalls drives a debugger's every call.
 //
 // Verifies: [PROTOCOL Debug 'V'] each ask is a Debug of its own code,
-// identify to stack: identify, break, breakpoints and stack answered by
-// a Debugged of what they ask; attach, detach, clear, resume and
+// identify to text, a resume naming its pause: identify, break,
+// breakpoints, stack and text answered by a Debugged of what they ask, a
+// pause its number and the error its condition failed with; attach, detach, clear, resume and
 // interrupt by a Complete [PROTOCOL Debugged 'V'] [CLIENT Debugging
 // routines].
 func TestDebuggerCalls(t *testing.T) {
@@ -150,13 +162,19 @@ func assertDebuggerGoesOn(t *testing.T, d *Debugger) {
 	ctx := context.Background()
 
 	all, err := d.Breakpoints(ctx)
-	if err != nil || len(all) != 1 || d.Resume(ctx, StepOver) != nil || d.Interrupt(ctx) != nil {
+	if err != nil || len(all) != 1 || d.Resume(ctx, 1, StepOver) != nil || d.Interrupt(ctx) != nil {
 		t.Fatalf("Breakpoints gave %v, %v", all, err)
 	}
 
 	paused, err := d.Stack(ctx)
-	if err != nil || paused == nil || paused.Frames[0].Parameters[0].Name != "X" || d.Detach(ctx) != nil {
+	if err != nil || paused == nil || paused.Number != 2 || paused.Failed == "" ||
+		paused.Frames[0].Parameters[0].Name != "X" {
 		t.Fatalf("Stack gave %+v, %v", paused, err)
+	}
+
+	text, err := d.Text(ctx, RoutineProcedure, QualifiedName{"S", "P"})
+	if err != nil || text.Routine != (QualifiedName{"S", "P_1"}) || text.Text == "" || d.Detach(ctx) != nil {
+		t.Fatalf("Text gave %+v, %v", text, err)
 	}
 }
 
@@ -177,7 +195,7 @@ func TestDebuggerEventsKept(t *testing.T) {
 		f.event(EventPaused, stepped())
 		f.reply(kindRows, func(w *writer) { w.u32(0) })
 		f.done(false)
-		f.event(EventCancelled, nil)
+		f.event(EventCanceled, nil)
 		f.debugAsked()
 		f.done(false)
 	})
@@ -199,7 +217,7 @@ func TestDebuggerEventsKept(t *testing.T) {
 	}
 
 	third, err := d.Wait(context.Background(), 0)
-	if err != nil || third.Kind != EventCancelled {
+	if err != nil || third.Kind != EventCanceled {
 		t.Fatalf("Wait gave %+v, %v", third, err)
 	}
 
@@ -288,7 +306,7 @@ func TestDebuggerRefused(t *testing.T) {
 		f.failure(-910, "TBD01")
 	})
 
-	err = refused.Debugger().Resume(context.Background(), Continue)
+	err = refused.Debugger().Resume(context.Background(), 1, Continue)
 	if assertState(t, err, "TBD01"); refused.IsLost() {
 		t.Error("a refusal lost the connection")
 	}
@@ -318,7 +336,9 @@ func malformedDebugged() map[string]malformedReply {
 	stackOf := func(reason, kind byte) func(w *writer) {
 		return func(w *writer) {
 			w.u8(byte(EventPaused))
+			w.u64(1)
 			w.u8(reason)
+			w.flag(false)
 			w.u32(1)
 			w.flag(true)
 			w.u8(kind)

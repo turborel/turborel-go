@@ -51,7 +51,7 @@ func sessionReplies() map[string]reply {
 		"challenge": challengeReply{challenge: []byte("r=abcdef,s=c2FsdA==,i=4096")},
 		"ready": readyReply{
 			authorization: "ANN", key: [keyBytes]byte(bytes.Repeat([]byte{0xA5}, keyBytes)),
-			capabilities: []string{CapabilityPing}, server: "turborel 0.0.0 (alpha)",
+			capabilities: []string{CapabilityPing}, server: "turborel 0.1.0",
 		},
 		"prepared": preparedReply{
 			statement: 1, parameters: []Parameter{varying, input}, columns: columns,
@@ -100,7 +100,7 @@ func calledReply() reply {
 func debugReplies() map[string]reply {
 	raisePay := QualifiedName{"ANN", "RAISE_PAY"}
 	set := []Breakpoint{{Number: 1, Routine: raisePay, Line: 4}}
-	pause := &Pause{Breakpoint: 1, Frames: []StackFrame{{
+	pause := &Pause{Number: 1, Breakpoint: 1, Frames: []StackFrame{{
 		Origin:  &Origin{Kind: RoutineProcedure, Specific: raisePay, Name: raisePay},
 		Visible: true, Place: 1, Placed: true, Line: 4, Column: 3,
 		Parameters: []Variable{{Name: "PCT", Type: "INTEGER", Value: DecimalOf(10, 0)}},
@@ -116,8 +116,14 @@ func debugReplies() map[string]reply {
 		"debugged-stack":       debuggedReply{what: debuggedStack, pause: pause},
 		"event-paused":         eventReply{event: DebugEvent{Kind: EventPaused, Pause: pause}},
 		"event-timed-out":      eventReply{event: DebugEvent{Kind: EventTimedOut}},
-		"event-cancelled":      eventReply{event: DebugEvent{Kind: EventCancelled}},
-		"event-ended":          eventReply{event: DebugEvent{Kind: EventEnded}},
+		"event-canceled":       eventReply{event: DebugEvent{Kind: EventCanceled}},
+		"event-paused-failed": eventReply{event: DebugEvent{
+			Kind: EventPaused, Pause: &Pause{Number: 2, Breakpoint: 1, Failed: "no Z"},
+		}},
+		"debugged-text": debuggedReply{what: debuggedText, text: RoutineText{
+			Routine: raisePay, Text: "CREATE PROCEDURE RAISE_PAY ()\nBEGIN\nEND",
+		}},
+		"event-ended": eventReply{event: DebugEvent{Kind: EventEnded}},
 	}
 }
 
@@ -175,7 +181,7 @@ func completionReplies() map[string]reply {
 // statusReplies is the reply of each sample of Status.
 func statusReplies() map[string]reply {
 	return map[string]reply{
-		"status-server-version":   statusReply{StatusServerVersion, "turborel 0.0.0 (alpha)"},
+		"status-server-version":   statusReply{StatusServerVersion, "turborel 0.1.0"},
 		"status-authorization":    statusReply{StatusAuthorization, "ANN"},
 		"status-schema":           statusReply{StatusSchema, "ANN"},
 		"status-read-only":        statusReply{StatusReadOnly, "NO"},

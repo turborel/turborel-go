@@ -268,7 +268,7 @@ func silentServer(t *testing.T) net.Conn {
 			w.str("ANN")
 			w.buf = append(w.buf, make([]byte, keyBytes)...)
 			w.strs([]string{CapabilityPing})
-			w.str("turborel 0.0.0 (alpha)")
+			w.str("turborel 0.1.0")
 		})
 
 		if _, err := server.Write(w.buf); err != nil {

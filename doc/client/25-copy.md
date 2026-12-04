@@ -141,7 +141,7 @@ The examples of [Copying, Importing and Exporting](../user/07-copying.md).
 
 ## STANDARD
 
-[PROTOCOL CopyIn 'I'], [PROTOCOL CopyData 'J'], [PROTOCOL CopyColumns 'O'] and [PROTOCOL CopyEnd 'N'] of [The Native Protocol](https://github.com/turborel/turborel/blob/main/doc/client/05-protocol.md); [CLIENT Copying and exporting] and [CLIENT Importing] of [The Client Library](https://github.com/turborel/turborel/blob/main/doc/client/02-library.md); RFC 4180.
+[PROTOCOL CopyIn 'I'], [PROTOCOL CopyData 'J'], [PROTOCOL CopyColumns 'O'] and [PROTOCOL CopyEnd 'N'] of [The Native Protocol](https://github.com/turborel/turborel/blob/main/doc/client/05-protocol.md); [CLIENT Copying and exporting] and [CLIENT Importing] of [The Client Library](https://github.com/turborel/turborel/blob/main/doc/client/03-library.md); RFC 4180.
 
 ## SEE ALSO
 

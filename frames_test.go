@@ -120,7 +120,7 @@ func TestSampleFramesRead(t *testing.T) {
 		}
 	}
 
-	if len(samples) != 167 || sides["client"] != 48 || sides["server"] != 119 {
+	if len(samples) != 173 || sides["client"] != 52 || sides["server"] != 121 {
 		t.Errorf("%d samples, %v", len(samples), sides)
 	}
 }
@@ -195,7 +195,13 @@ func TestSampleFramesEncoded(t *testing.T) {
 		}
 
 		req, ok := want[s.name]
-		if got := encodeRequest(req); !ok || !bytes.Equal(got, s.frame) {
+		if !ok {
+			t.Errorf("%s (%s): no request expected", s.name, s.means)
+
+			continue
+		}
+
+		if got := encodeRequest(req); !bytes.Equal(got, s.frame) {
 			t.Errorf("%s (%s): encoded %X", s.name, s.means, got)
 		}
 
@@ -293,6 +299,8 @@ func expectedRequests() map[string]request {
 			strings.Repeat("a", maxAttributeName), strings.Repeat("v", maxAttributeValue),
 		}}},
 		"hello-attributes-most": helloRequest{user: "ANN", mechanism: trust, attributes: most},
+		"hello-database":        helloRequest{user: "ANN", mechanism: trust, database: "SALES"},
+		"hello-role":            helloRequest{user: "ANN", mechanism: trust, role: "CLERK"},
 		"hello-scram":           helloRequest{user: "ANN", mechanism: "scram-sha-256", initial: []byte("n,,n=,r=abc")},
 		"answer":                answerRequest{answer: []byte("c=biws,r=abc,p=xyz")},
 		"answer-empty":          answerRequest{},
@@ -335,15 +343,18 @@ func statementRequests() map[string]request {
 // copies and the session.
 func otherRequests() map[string]request {
 	return map[string]request{
-		"terminate":            terminateRequest{},
-		"lob-read":             lobReadRequest{locator: 3, count: 1 << 16, characters: true},
-		"lob-create":           lobCreateRequest{kind: BinaryLOB},
-		"lob-append":           lobAppendRequest{locator: 4, octets: []byte{0xC3}},
-		"lob-free":             lobFreeRequest{locator: 4},
-		"lob-hold":             lobHoldRequest{locator: 3},
-		"ping":                 pingRequest{},
-		"reset":                resetRequest{},
-		"change-user":          changeUserRequest{user: "BOB", mechanism: "password", initial: []byte("secret")},
+		"terminate":   terminateRequest{},
+		"lob-read":    lobReadRequest{locator: 3, count: 1 << 16, characters: true},
+		"lob-create":  lobCreateRequest{kind: BinaryLOB},
+		"lob-append":  lobAppendRequest{locator: 4, octets: []byte{0xC3}},
+		"lob-free":    lobFreeRequest{locator: 4},
+		"lob-hold":    lobHoldRequest{locator: 3},
+		"ping":        pingRequest{},
+		"reset":       resetRequest{},
+		"change-user": changeUserRequest{user: "BOB", mechanism: "password", initial: []byte("secret")},
+		"change-user-role": changeUserRequest{
+			user: "BOB", mechanism: "password", initial: []byte("secret"), role: "CLERK",
+		},
 		"copy-in":              copyInRequest{table: "S.T", columns: []string{"ID", "NAME"}, ends: true},
 		"copy-in-every-column": copyInRequest{table: "T"},
 		"copy-data": copyDataOf([]Row{
@@ -367,9 +378,12 @@ func debugRequests() map[string]request {
 		},
 		"debug-clear":       debugRequest{what: debugClear, number: 1},
 		"debug-breakpoints": debugRequest{what: debugBreakpoints},
-		"debug-resume":      debugRequest{what: debugResume, action: StepOver},
-		"debug-interrupt":   debugRequest{what: debugInterrupt},
-		"debug-stack":       debugRequest{what: debugStack},
+		"debug-resume":      debugRequest{what: debugResume, pause: 1, action: StepOver},
+		"debug-text": debugRequest{
+			what: debugText, kind: RoutineProcedure, routine: QualifiedName{"ANN", "RAISE_PAY"},
+		},
+		"debug-interrupt": debugRequest{what: debugInterrupt},
+		"debug-stack":     debugRequest{what: debugStack},
 	}
 }
 

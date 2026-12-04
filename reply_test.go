@@ -72,8 +72,8 @@ func replyCases() []replyCase {
 			w.str("ANN")
 			w.buf = append(w.buf, key[:]...)
 			w.strs([]string{"ping"})
-			w.str("turborel 0.0.0 (alpha)")
-		}), readyReply{authorization: "ANN", key: key, capabilities: []string{"ping"}, server: "turborel 0.0.0 (alpha)"}},
+			w.str("turborel 0.1.0")
+		}), readyReply{authorization: "ANN", key: key, capabilities: []string{"ping"}, server: "turborel 0.1.0"}},
 		{kindPrepared, body(func(w *writer) {
 			w.u32(1)
 			w.u32(1)

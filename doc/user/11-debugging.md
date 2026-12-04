@@ -76,19 +76,20 @@ for _, v := range append(top.Parameters, top.Variables...) {
 // N INTEGER 0
 ```
 
-`Resume` lets the target go on: `StepInto` to its next statement in
-whatever frame, `StepOver` to the next of this frame, `StepOut` to the
+`Resume` lets the target go on, naming the pause it answers by the
+pause's `Number`: `StepInto` to its next statement in whatever frame, `StepOver` to the next of this frame, `StepOut` to the
 next of the frame this one returns to, or `Continue` to a breakpoint. A
 pause at the end of a step is at breakpoint 0. `Stack` gives the pause
-again, and `Interrupt` pauses a running target at its next statement.
+again, `Text` the text of the routine's definition that lines count in,
+and `Interrupt` pauses a running target at its next statement.
 
 ```go
-fmt.Println(debugger.Resume(ctx, turborel.StepOver))
+fmt.Println(debugger.Resume(ctx, event.Pause.Number, turborel.StepOver))
 event, _ = debugger.Wait(ctx, 10*time.Second)
 top = event.Pause.Frames[len(event.Pause.Frames)-1]
 fmt.Println(event.Pause.Breakpoint, top.Line)
 
-fmt.Println(debugger.Resume(ctx, turborel.Continue))
+fmt.Println(debugger.Resume(ctx, event.Pause.Number, turborel.Continue))
 fmt.Println(<-called)
 fmt.Println(debugger.Detach(ctx))
 // <nil>
@@ -102,7 +103,7 @@ fmt.Println(debugger.Detach(ctx))
 ends the debugging: the breakpoints go, and the target, if paused, goes
 on. A target paused longer than DEBUGGER.PAUSE_TIMEOUT_MS goes on by
 itself, and `Wait` gives `EventTimedOut`; one whose statement is
-cancelled, `EventCancelled`; one whose session ends, `EventEnded`.
+cancelled, `EventCanceled`; one whose session ends, `EventEnded`.
 
 An ID of no connection the user may see is refused with SQLSTATE 08003;
 a breakpoint in a routine the user holds no DEBUG on, with 42000,

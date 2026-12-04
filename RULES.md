@@ -377,9 +377,9 @@ heading of the section that says it, as printed:
 - `[PROTOCOL <heading>]`, a heading of The Native Protocol,
   `doc/client/05-protocol.md`, as `[PROTOCOL Frames]`;
 - `[CLIENT <heading>]`, a heading of The Client Library,
-  `doc/client/02-library.md`, or of Settings, Pipelines and Pools,
-  `doc/client/02-library-connections.md`, which share no heading, as
-  `[CLIENT Pipelines]`;
+  `doc/client/03-library.md`, or of Connection Settings, Pipelines and
+  Pools, `doc/client/04-library-connections.md`, which share only See
+  also, as `[CLIENT Pipelines]`;
 - `[DESIGN] D<n>`, a decision of this file;
 - `[TOOL] R-<id>`, a rule the checks tool holds, for the tool's own
   tests.
@@ -511,7 +511,9 @@ so its clients are of its own machine. `internal/testserver` starts it,
 once for the test binary, on turborel-go's own port, 17433, with a Unix
 socket in a directory of its own, TLS by an authority, server and client
 certificates made as it starts, so no secret is ever committed, a client
-authority, SERVER.TRUST_LOCAL on, and an owner of a password; and stops
+authority, SERVER.TRUST_LOCAL on, and an owner of a password, who may
+sign in by certificate too, TLS 1.2 taken beside 1.3 so both bindings are
+tested; and stops
 it, waiting for its own process alone. CI sets the image on Linux; the
 image is for Linux alone, and macOS and Windows runners have no
 `turboreld`, so there the live tests skip. The package is test support,
@@ -521,7 +523,7 @@ coverage (D7).
 #### D15. The sample frames, a fixture copied at a pinned commit
 
 `testdata/05-protocol-frames.tsv` is Turborel's
-`doc/client/05-protocol-frames.tsv` copied byte for byte at 45cb0d7f,
+`doc/client/05-protocol-frames.tsv` copied byte for byte at 3a07189e,
 the commit CONFORMANCE.md names, and moves with that pin. A copy, rather
 than a read of a Turborel checkout in a test skipped where there is
 none, runs wherever the unit tests run, on every platform, and gives the
@@ -540,9 +542,10 @@ turborel's own deflate, and the server inflates either alike
 
 - Turborel, `doc/client/05-protocol.md`, *The Native Protocol*,
   version 1: the requirements of the codec and every message.
-- Turborel, `doc/client/02-library.md`, *The Client Library*, and
-  `doc/client/02-library-connections.md`, *Settings, Pipelines and
-  Pools*, and the crates turborel-client and turborel-protocol: the
+- Turborel, `doc/client/03-library.md`, *The Client Library*, and
+  `doc/client/04-library-connections.md`, *Connection Settings,
+  Pipelines and Pools*, and the crates turborel-client and
+  turborel-protocol: the
   features to match, and the reference where the spec is silent or
   differs.
 - Turborel, `RULES.md` D89, the JSON value's binary tree, and D184, the

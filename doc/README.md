@@ -43,9 +43,9 @@ from: [PROTOCOL Frames] is the section "Frames" of
 [The Native Protocol](https://github.com/turborel/turborel/blob/main/doc/client/05-protocol.md);
 [CLIENT Pipelines] is the section "Pipelines" of Turborel's client
 library chapters,
-[The Client Library](https://github.com/turborel/turborel/blob/main/doc/client/02-library.md)
+[The Client Library](https://github.com/turborel/turborel/blob/main/doc/client/03-library.md)
 and
-[Settings, Pipelines and Pools](https://github.com/turborel/turborel/blob/main/doc/client/02-library-connections.md).
+[Connection Settings, Pipelines and Pools](https://github.com/turborel/turborel/blob/main/doc/client/04-library-connections.md).
 The rows each page fulfils are those of the driver's parity matrix,
 [CONFORMANCE.md](../CONFORMANCE.md).
 

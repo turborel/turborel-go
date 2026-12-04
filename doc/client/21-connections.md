@@ -127,7 +127,7 @@ The examples of [Connecting](../user/02-connecting.md).
 
 ## STANDARD
 
-[PROTOCOL Opening a connection], [PROTOCOL Mechanisms], [PROTOCOL Capabilities], [PROTOCOL Cancel 'Z'], [PROTOCOL Terminate 'X'] and [PROTOCOL Ping 'G'] of [The Native Protocol](https://github.com/turborel/turborel/blob/main/doc/client/05-protocol.md); [CLIENT Connecting] and [CLIENT Timeouts] of [The Client Library](https://github.com/turborel/turborel/blob/main/doc/client/02-library.md).
+[PROTOCOL Opening a connection], [PROTOCOL Mechanisms], [PROTOCOL Capabilities], [PROTOCOL Cancel 'Z'], [PROTOCOL Terminate 'X'] and [PROTOCOL Ping 'G'] of [The Native Protocol](https://github.com/turborel/turborel/blob/main/doc/client/05-protocol.md); [CLIENT Connecting] and [CLIENT Timeouts] of [The Client Library](https://github.com/turborel/turborel/blob/main/doc/client/03-library.md).
 
 ## SEE ALSO
 

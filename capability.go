@@ -32,6 +32,8 @@ const (
 	CapabilityParameterModes       = "parameter-modes"
 	CapabilityDebugger             = "debugger"
 	CapabilityColumns              = "columns"
+	CapabilityDatabase             = "database"
+	CapabilityRole                 = "role"
 )
 
 // AttributeApplication is the connection attribute that names the
@@ -46,7 +48,7 @@ func Capabilities() []string {
 		CapabilityQueryAttributes, CapabilityConnectionAttributes, CapabilityMultiStatement,
 		CapabilityCompression, CapabilityCommitPosition, CapabilityCopy, CapabilityRowCounts,
 		CapabilityGeneratedValues, CapabilityFetchEnds, CapabilityConditions, CapabilityDeclaredTypes,
-		CapabilityParameterModes, CapabilityDebugger, CapabilityColumns,
+		CapabilityParameterModes, CapabilityDebugger, CapabilityColumns, CapabilityDatabase, CapabilityRole,
 	}
 }
 
