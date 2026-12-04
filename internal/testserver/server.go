@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -68,6 +69,8 @@ type Server struct {
 	Files   *Files
 	cmd     *exec.Cmd
 	dir     string
+	port    int
+	more    []string
 }
 
 // Spec gives the server the environment names, and whether it names
@@ -80,6 +83,32 @@ func Spec() (string, bool) {
 
 // Start starts the server spec names, with a directory of its own.
 func Start(spec string) (*Server, error) {
+	return launch(spec, Port, nil, runtime.GOOS != "windows")
+}
+
+// Another starts another server of spec, for a test that needs a server
+// set otherwise than the shared one, as SERVER.TLS=REQUIRED. It listens on
+// a free port, with no Unix socket, each of settings taking the place of
+// the shared server's setting of that name. The test stops it.
+func Another(spec string, settings ...string) (*Server, error) {
+	free, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		return nil, fmt.Errorf("a free port: %w", err)
+	}
+
+	addr, ok := free.Addr().(*net.TCPAddr)
+	_ = free.Close() // The port is the server's once closed.
+
+	if !ok {
+		return nil, errNotListening
+	}
+
+	return launch(spec, addr.Port, settings, false)
+}
+
+// launch starts the server spec names on port, settings set beside the
+// first's, a Unix socket too if socket.
+func launch(spec string, port int, settings []string, socket bool) (*Server, error) {
 	dir, err := os.MkdirTemp("", "tgo")
 	if err != nil {
 		return nil, fmt.Errorf("a directory: %w", err)
@@ -94,8 +123,8 @@ func Start(spec string) (*Server, error) {
 		return nil, err
 	}
 
-	s := &Server{Address: "127.0.0.1:" + strconv.Itoa(Port), Files: files, dir: dir}
-	if runtime.GOOS != "windows" {
+	s := &Server{Address: "127.0.0.1:" + strconv.Itoa(port), Files: files, dir: dir, port: port, more: settings}
+	if socket {
 		s.Socket = filepath.Join(dir, "s.sock")
 	}
 
@@ -169,7 +198,7 @@ func (s *Server) Stop() error {
 // settings are the server's settings, as --set takes them.
 func (s *Server) settings() []string {
 	set := []string{
-		"SERVER.PORT=" + strconv.Itoa(Port),
+		"SERVER.PORT=" + strconv.Itoa(s.port),
 		"SERVER.TRUST_LOCAL=ON",
 		"SERVER.TLS=ON",
 		"SERVER.TLS_CERTIFICATE=" + s.Files.ServerCert,
@@ -179,6 +208,13 @@ func (s *Server) settings() []string {
 	}
 	if s.Socket != "" {
 		set = append(set, "SERVER.SOCKET="+s.Socket)
+	}
+
+	// A setting of the server's own takes the place of the first's.
+	for _, own := range s.more {
+		name, _, _ := strings.Cut(own, "=")
+		set = slices.DeleteFunc(set, func(first string) bool { return strings.HasPrefix(first, name+"=") })
+		set = append(set, own)
 	}
 
 	// Two arguments name the database, two each setting.

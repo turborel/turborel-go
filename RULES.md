@@ -514,7 +514,9 @@ certificates made as it starts, so no secret is ever committed, a client
 authority, SERVER.TRUST_LOCAL on, and an owner of a password, who may
 sign in by certificate too, TLS 1.2 taken beside 1.3 so both bindings are
 tested; and stops
-it, waiting for its own process alone. CI sets the image on Linux; the
+it, waiting for its own process alone. A test that needs a server set
+otherwise, as SERVER.TLS REQUIRED, starts another of its own on a free
+port and stops it. CI sets the image on Linux; the
 image is for Linux alone, and macOS and Windows runners have no
 `turboreld`, so there the live tests skip. The package is test support,
 not part of the library, so its statements, like xtask's, are left out of

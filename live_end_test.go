@@ -1,10 +1,13 @@
 package turborel
 
 import (
+	"context"
 	"errors"
 	"io"
 	"strings"
 	"testing"
+
+	"github.com/turborel/turborel-go/internal/testserver"
 )
 
 // pipelinedQueries is Queries framed, about 48 KiB of them, under the
@@ -68,4 +71,28 @@ func TestLiveEndOfConnection(t *testing.T) {
 
 		t.Errorf("a Terminate was answered by %c", kind)
 	}
+}
+
+// TestLiveRefusedInTheClear connects in the clear to a server that takes
+// TCP over TLS alone.
+//
+// Verifies: [PROTOCOL A refusal before Hello] a server of SERVER.TLS
+// REQUIRED refuses a client in the clear before Hello with one Error,
+// SQLSTATE 08004, which the client reads before the end of the stream
+// and gives, not 08006 [PROTOCOL The end of a connection].
+func TestLiveRefusedInTheClear(t *testing.T) {
+	t.Parallel()
+
+	spec, _ := testserver.Spec()
+	liveServer(t)
+
+	required, err := testserver.Another(spec, "SERVER.TLS=REQUIRED")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Cleanup(func() { _ = required.Stop() })
+
+	_, err = Connect(context.Background(), required.Address, testserver.Owner, Trust{})
+	assertState(t, err, sqlstateConnectionRejected)
 }
