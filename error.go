@@ -17,6 +17,13 @@ const (
 	// sqlstateConnectionFailure is the SQLSTATE of a connection that
 	// failed: class 08, connection exception, subclass 006.
 	sqlstateConnectionFailure = "08006"
+	// sqlstateNotRetried is the SQLSTATE of a connection refused while
+	// its database is held REFUSED, not to be retried [PROTOCOL A refusal
+	// not to be retried]: no next server tried, no ErrBadConn given.
+	sqlstateNotRetried = "08T01"
+	// sqlstateRolePassedOver is the SQLSTATE of the Notice that the user's
+	// default role, granted no more, was passed over as the session began.
+	sqlstateRolePassedOver = "01T03"
 	// sqlstateInvalidAuthorization is the SQLSTATE of credentials refused:
 	// class 28, invalid authorization specification.
 	sqlstateInvalidAuthorization = "28000"

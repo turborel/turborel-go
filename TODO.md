@@ -15,8 +15,6 @@ Code never cites this file (R-DOC-5).
 
 ## M2 Connect
 
-- A refusal not to be retried and one before Hello, the default role
-  passed over: P-OPEN-9 to P-OPEN-11, P-ERRN-7, P-ERRN-8 and C-HOSTS-9.
 - The database and the role a session names: P-TAIL-21, P-TAIL-22,
   P-CAP-24, P-CAP-25, P-HELLO-3, P-HELLO-4, P-RESET-3 and P-CHUSER-4.
 - TLS 1.3 by default and its key exchange, a certificate held in memory:

@@ -292,16 +292,6 @@ func (c *sqlConn) CheckNamedValue(nv *driver.NamedValue) error {
 	return nil
 }
 
-// usable fails with the connection's failure, wrapping driver.ErrBadConn,
-// if it was lost before the call.
-func (c *sqlConn) usable() error {
-	if c.conn.lost == nil {
-		return nil
-	}
-
-	return withCause(c.conn.lost, driver.ErrBadConn)
-}
-
 // sqlTx is a transaction as database/sql uses it.
 type sqlTx struct {
 	conn *sqlConn

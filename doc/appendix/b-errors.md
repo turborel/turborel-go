@@ -12,8 +12,8 @@ the driver meets them, and the failures it finds itself.
 
 | Class | What | The connection |
 |---|---|---|
-| 00, 01, 02 | Success, a warning, no data: a completion, not a failure; a warning is a condition or a notice | goes on |
-| 08 | A connection exception: 08004, a login the server rejected to be made again, as during a database's reopen, so connect again; 08006, a connection lost, as a session of an earlier service | lost, but of 08003 |
+| 00, 01, 02 | Success, a warning, no data: a completion, not a failure; a warning is a condition or a notice, as 01T03, the user's default role passed over as the session began | goes on |
+| 08 | A connection exception: 08004, a login the server rejected to be made again, as during a database's reopen, so connect again, or a connection refused before Hello, as past SERVER.MAX_CONNECTIONS; 08006, a connection lost, as a session of an earlier service; 08T01, a connection refused while the database is held REFUSED, never retried, no next server tried, not ErrBadConn | lost, but of 08003 |
 | 22, 23 | A data exception; a constraint violated | goes on |
 | 24, 26 | A cursor's state; a prepared statement of no such number | goes on |
 | 28 | Credentials refused | lost, as the connection is made |

@@ -90,6 +90,10 @@ func (s *Settings) Connect(ctx context.Context) (*Conn, error) {
 				return c, nil
 			}
 
+			if failure := asError(err); failure.SQLState == sqlstateNotRetried {
+				return nil, failure
+			}
+
 			all = append(all, tried{at: t.at, failure: asError(err)})
 		}
 	}
