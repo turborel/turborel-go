@@ -10,14 +10,18 @@ import "strings"
 
 // TLSMode says how a connection over TCP uses TLS [CLIENT TLS by mode]. A
 // local connection, over a Unix socket or a named pipe, is private, and
-// uses none whatever this says.
+// uses none whatever this says. Its zero value is TLSVerifyFull, the
+// default, so a weaker mode is one a program chooses knowingly.
 type TLSMode uint8
 
 // The modes of TLS.
 const (
+	// TLSVerifyFull uses TLS, the server's certificate signed by an
+	// authority trusted and of the server's name.
+	TLSVerifyFull TLSMode = iota
 	// TLSPrefer uses TLS if the server takes it, else plain TCP, its
 	// certificate not checked.
-	TLSPrefer TLSMode = iota
+	TLSPrefer
 	// TLSDisable never uses TLS.
 	TLSDisable
 	// TLSRequire uses TLS or makes no connection, the server's
@@ -26,9 +30,6 @@ const (
 	// TLSVerifyCA uses TLS, the server's certificate signed by an
 	// authority trusted, its name not checked.
 	TLSVerifyCA
-	// TLSVerifyFull uses TLS, the server's certificate signed by an
-	// authority trusted and of the server's name.
-	TLSVerifyFull
 )
 
 // TargetRole is what a server must be for a connection to it to be kept

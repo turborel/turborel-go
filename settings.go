@@ -62,6 +62,9 @@ func EnvironmentVariables() [][2]string {
 		{"TURBOREL_USER", OptionUser},
 		{"TURBOREL_PASSWORD", OptionPassword},
 		{"TURBOREL_TLS_MODE", OptionTLSMode},
+		// The authorities verify-full, the default, trusts, so a shell
+		// names its server's once.
+		{"TURBOREL_TLS_ROOTS", OptionTLSRoots},
 		{"TURBOREL_APPLICATION_NAME", OptionApplicationName},
 		{"TURBOREL_CONNECT_TIMEOUT", OptionConnectTimeout},
 		{"TURBOREL_SERVICE", OptionService},
@@ -228,10 +231,13 @@ type Settings struct {
 	// file's.
 	Password    string
 	HasPassword bool
-	// TLSMode is how TLS is used.
+	// TLSMode is how TLS is used, TLSVerifyFull unless the settings
+	// choose a weaker mode.
 	TLSMode TLSMode
-	// ChannelBinding says whether SCRAM binds its channel.
-	ChannelBinding ChannelBinding
+	// ChannelBinding says whether SCRAM binds its channel, if
+	// HasChannelBinding; else BindingFor gives the default.
+	ChannelBinding    ChannelBinding
+	HasChannelBinding bool
 	// ApplicationName is the program's name, as it tells the server;
 	// empty, none.
 	ApplicationName string
@@ -493,11 +499,35 @@ func (s *Settings) PasswordFor(host Host) (string, bool) {
 	return passwordOf(text, name, port, s.User)
 }
 
+// BindingFor is the channel binding of a connection whose mechanism binds
+// one if binds, over TLS if overTLS [CLIENT TLS by mode]. It is the one
+// the settings name. Else it is BindingRequire where a mechanism that
+// binds runs over TLS whose certificate the mode verifies, as nothing in
+// the middle can then hold the server's certificate, so a binding refused
+// there is a server in the middle refused. Elsewhere it is BindingPrefer,
+// as a weaker mode was chosen knowingly, a proxy ending TLS often the
+// reason.
+func (s *Settings) BindingFor(binds, overTLS bool) ChannelBinding {
+	if s.HasChannelBinding {
+		return s.ChannelBinding
+	}
+
+	if binds && overTLS && s.TLSMode.Verifies() {
+		return BindingRequire
+	}
+
+	return BindingPrefer
+}
+
 // readWords reads the settings that are words or numbers.
 func (s *Settings) readWords(o Options) error {
 	steps := []func() error{
 		func() error { return readChoice(o, OptionTLSMode, tlsModes(), &s.TLSMode) },
-		func() error { return readChoice(o, OptionChannelBinding, channelBindings(), &s.ChannelBinding) },
+		func() error {
+			_, s.HasChannelBinding = o.Get(OptionChannelBinding)
+
+			return readChoice(o, OptionChannelBinding, channelBindings(), &s.ChannelBinding)
+		},
 		func() error { return readSeconds(o, &s.ConnectTimeout) },
 		func() error { return readChoice(o, OptionTarget, targetRoles(), &s.Target) },
 		func() error { return readChoice(o, OptionLoadBalance, loadBalances(), &s.LoadBalance) },

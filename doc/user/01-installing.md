@@ -30,6 +30,10 @@ go mod edit -require=github.com/turborel/turborel-go@v0.0.0 -replace=github.com/
 Importing the package registers its `database/sql` driver as
 `turborel`, opened by a connection URI. Outside a transaction each
 statement is its own; every failure is an `*turborel.Error`.
+The URI names `tls_mode=disable`, plain TCP to a server of the
+program's own machine that trusts its users; the default, `verify-full`,
+takes TLS whose certificate the authority `tls_roots` names has signed
+([Settings](09-settings.md)).
 
 ```go
 db, err := sql.Open("turborel", "turborel://ANN@127.0.0.1:17433/?tls_mode=disable")

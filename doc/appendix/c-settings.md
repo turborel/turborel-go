@@ -3,7 +3,7 @@
 [Contents](README.md)
 
 Each setting has one name in the program's `Options`, a connection URI's
-query and the service file; twelve are read from the environment too. A
+query and the service file; thirteen are read from the environment too. A
 setting none of the layers gives takes its default. `Option` constants
 name each, as `OptionTLSMode`.
 
@@ -13,8 +13,8 @@ name each, as `OptionTLSMode`.
 | `port` | TURBOREL_PORT | One port for every host, or one each in order | 7422 |
 | `user` | TURBOREL_USER | Who connects | none: it must be given |
 | `password` | TURBOREL_PASSWORD | The user's password | the password file's |
-| `tls_mode` | TURBOREL_TLS_MODE | `disable`, `prefer`, `require`, `verify-ca` or `verify-full` | `prefer` |
-| `channel_binding` | | `disable`, `prefer` or `require` | `prefer` |
+| `tls_mode` | TURBOREL_TLS_MODE | `disable`, `prefer`, `require`, `verify-ca` or `verify-full` | `verify-full` |
+| `channel_binding` | | `disable`, `prefer` or `require` | `require` for SCRAM over TLS that `verify-ca` or `verify-full` verifies, else `prefer` |
 | `application_name` | TURBOREL_APPLICATION_NAME | The program's name, sent as the connection attribute `application` | none |
 | `connect_timeout` | TURBOREL_CONNECT_TIMEOUT | Whole seconds each step of connecting waits, 0 for no limit | 30 |
 | `service` | TURBOREL_SERVICE | The service file's section to read | none |
@@ -22,7 +22,7 @@ name each, as `OptionTLSMode`.
 | `passfile` | TURBOREL_PASSFILE | The password file | `~/.turborel_pass` |
 | `target` | | `any`, `read-write` or `read-only` | `any` |
 | `load_balance` | | `disable` or `random` | `disable` |
-| `tls_roots` | | A PEM file of the authorities trusted | none |
+| `tls_roots` | TURBOREL_TLS_ROOTS | A PEM file of the authorities trusted | none |
 | `tls_system_roots` | | `true` to trust the platform's authorities too | `false` |
 | `tls_certificate` | | A PEM file of the client's certificate chain, presented | none |
 | `tls_key` | | A PEM file of its private key | none |

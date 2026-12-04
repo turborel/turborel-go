@@ -75,7 +75,7 @@ import (
 )
 
 func staffName(ctx context.Context) (string, error) {
-	db, err := sql.Open("turborel", "turborel://ann@db.example:7422/?tls_mode=verify-full")
+	db, err := sql.Open("turborel", "turborel://ann@db.example:7422/?tls_roots=/etc/turborel/ca.pem")
 	if err != nil {
 		return "", err
 	}
@@ -87,6 +87,10 @@ func staffName(ctx context.Context) (string, error) {
 	return name, err
 }
 ```
+
+The connection verifies the server's certificate, signed by the
+authority `tls_roots` names and of the server's name, as `tls_mode` is
+`verify-full` unless a weaker mode is named.
 
 ## The manual
 

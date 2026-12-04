@@ -16,6 +16,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"net"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -70,7 +71,7 @@ func (s *Settings) Connect(ctx context.Context) (*Conn, error) {
 		shuffle(hosts, shuffleSeed())
 	}
 
-	config, err := s.tlsConfig()
+	config, err := s.tlsConfigOf(hosts)
 	if err != nil {
 		return nil, err
 	}
@@ -263,12 +264,13 @@ func (s *Settings) proof(host Host, target Target) (Mechanism, error) {
 	)
 
 	if password, ok := s.PasswordFor(host); ok {
-		mechanism, binds = NewScram(password).WithChannelBinding(s.ChannelBinding).WithCache(s.KeyCache), true
+		binding := s.BindingFor(true, target.IsTLS())
+		mechanism, binds = NewScram(password).WithChannelBinding(binding).WithCache(s.KeyCache), true
 	} else if s.TLS.Certificate != "" || s.TLS.Identity != nil {
 		mechanism = Certificate{}
 	}
 
-	if s.ChannelBinding == BindingRequire && (!binds || !target.IsTLS()) {
+	if s.BindingFor(binds, target.IsTLS()) == BindingRequire && (!binds || !target.IsTLS()) {
 		return nil, &Error{
 			SQLCode: sqlcodeConnection, SQLState: sqlstateInvalidAuthorization,
 			Message: "channel binding is required: SCRAM over TLS alone binds one",
@@ -303,6 +305,32 @@ func (s *Settings) ofRole(ctx context.Context, c *Conn) error {
 	return nil
 }
 
+// tlsConfigOf is the TLS of hosts: none of local hosts alone, as a local
+// socket uses no TLS, so they need no authority trusted, whatever the
+// mode.
+func (s *Settings) tlsConfigOf(hosts []Host) (*tls.Config, error) {
+	if !slices.ContainsFunc(hosts, func(h Host) bool { return h.Path == "" }) {
+		return nil, nil //nolint:nilnil // No TLS is no configuration and no failure.
+	}
+
+	return s.tlsConfig()
+}
+
+// trusted is the authorities the settings trust, for a mode that verifies.
+// None trusted is refused, saying how to trust one or to choose a weaker
+// mode knowingly, as verify-full is the default and a first connection
+// meets this [CLIENT TLS by mode].
+func (s *Settings) trusted() (*x509.CertPool, error) {
+	if s.TLS.Roots == "" && !s.TLS.SystemRoots {
+		return nil, broken("no certificate authority is trusted, and tls_mode " + s.TLSMode.String() +
+			" verifies the server's certificate: name the PEM file of the authority that signed it by tls_roots, " +
+			"or trust the platform's by tls_system_roots, or choose a weaker tls_mode knowingly, as require, " +
+			"which encrypts without verifying, or disable, which is plain TCP")
+	}
+
+	return Roots(s.TLS.Roots, s.TLS.SystemRoots)
+}
+
 // tlsConfig gives the TLS the settings' mode makes: none of TLSDisable.
 // Under TLSPrefer and TLSRequire the server's certificate is not checked,
 // but the handshake proves it holds its key; under TLSVerifyCA it is
@@ -322,7 +350,7 @@ func (s *Settings) tlsConfig() (*tls.Config, error) {
 		// Prefer and require check no certificate, as turborel-client's.
 		config.InsecureSkipVerify = true
 	case TLSVerifyCA:
-		roots, err := Roots(s.TLS.Roots, s.TLS.SystemRoots)
+		roots, err := s.trusted()
 		if err != nil {
 			return nil, err
 		}
@@ -331,7 +359,7 @@ func (s *Settings) tlsConfig() (*tls.Config, error) {
 		config.InsecureSkipVerify = true
 		config.VerifyConnection = func(state tls.ConnectionState) error { return verifyChain(state, roots) }
 	case TLSVerifyFull:
-		roots, err := Roots(s.TLS.Roots, s.TLS.SystemRoots)
+		roots, err := s.trusted()
 		if err != nil {
 			return nil, err
 		}

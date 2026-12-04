@@ -12,9 +12,12 @@ import (
 	"context"
 	"crypto/tls"
 	"crypto/x509"
+	"errors"
+	"io"
 	"net"
 	"os"
 	"path/filepath"
+	"syscall"
 )
 
 // The environment's variables that name a store of authorities in place
@@ -142,8 +145,37 @@ func secure(ctx context.Context, conn net.Conn, server tlsServer) (*tls.Conn, er
 	if err := secured.HandshakeContext(ctx); err != nil {
 		_ = conn.Close() // The handshake's failure is the one given.
 
-		return nil, broken("the TLS handshake failed: " + err.Error())
+		return nil, broken("the TLS handshake failed: " + err.Error() + advice(err))
 	}
 
 	return secured, nil
+}
+
+// advice is what a client whose handshake failed by err may do, named as
+// the settings name it, so the first connection a default of verify-full
+// refuses says how to go on [CLIENT TLS by mode]. A certificate refused
+// is trusted by naming its authority, or a weaker mode chosen knowingly.
+// A server that answers the handshake with no TLS, or ends it unanswered,
+// as a server offering none does, is reached over plain TCP only by a
+// mode chosen knowingly. Another failure, as of no group in common, has
+// no advice.
+func advice(err error) string {
+	var (
+		verification *tls.CertificateVerificationError
+		authority    x509.UnknownAuthorityError
+		invalid      x509.CertificateInvalidError
+		header       tls.RecordHeaderError
+	)
+
+	switch {
+	case errors.As(err, &verification), errors.As(err, &authority), errors.As(err, &invalid):
+		return "; the server's certificate does not verify: trust the authority that signed it by tls_roots, " +
+			"or choose a weaker tls_mode knowingly, as require, which encrypts without verifying"
+	case errors.As(err, &header), errors.Is(err, io.EOF), errors.Is(err, io.ErrUnexpectedEOF),
+		errors.Is(err, syscall.ECONNRESET), errors.Is(err, syscall.ECONNABORTED):
+		return "; the server offers no TLS here: offer it by the server's SERVER.TLS, or connect over plain " +
+			"TCP knowingly, by tls_mode disable or prefer"
+	default:
+		return ""
+	}
 }

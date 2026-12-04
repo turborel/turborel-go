@@ -109,8 +109,9 @@ func TestLiveSettingsModes(t *testing.T) {
 	}
 
 	misnamed := liveSettings(t, "", "tls_mode=verify-full&server_name=wrong.example")
-	if _, err := misnamed.Connect(context.Background()); err == nil {
-		t.Error("verify-full took a certificate of another name")
+	if _, err := misnamed.Connect(context.Background()); err == nil ||
+		!strings.Contains(err.Error(), "trust the authority that signed it by tls_roots") {
+		t.Errorf("verify-full of a certificate of another name gave %v", err)
 	}
 
 	untrusted := liveSettings(t, "", "tls_mode=verify-ca&server_name=wrong.example")
@@ -130,7 +131,7 @@ func TestLiveSettingsModes(t *testing.T) {
 		t.Errorf("disable connected over %v", c.target)
 	}
 
-	trusted.ChannelBinding = BindingRequire
+	trusted.ChannelBinding, trusted.HasChannelBinding = BindingRequire, true
 
 	_, err = trusted.Connect(context.Background())
 	assertState(t, err, sqlstateInvalidAuthorization)

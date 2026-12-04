@@ -90,17 +90,37 @@ fmt.Println(err)
 ## TLS and channel binding
 
 `tls_mode` says how a connection over TCP uses TLS: `disable`, never;
-`prefer`, the default, TLS if the server takes it, else plain TCP;
-`require`, TLS or no connection; `verify-ca`, the server's certificate
-signed by an authority `tls_roots` or `tls_system_roots` trusts;
-`verify-full`, of the server's name too, `server_name`'s if given. Under
+`prefer`, TLS if the server takes it, else plain TCP; `require`, TLS or
+no connection; `verify-ca`, the server's certificate signed by an
+authority `tls_roots` or `tls_system_roots` trusts; `verify-full`, the
+default, of the server's name too, `server_name`'s if given. Under
 `prefer` and `require` the certificate is not checked, so they keep out
 an eavesdropper but not a server in the middle. A Unix socket or named
-pipe is private, and uses no TLS.
+pipe is private, and uses no TLS whatever the mode, so settings of such
+alone trust no authority.
+
+So by default a client refuses a server whose certificate does not
+verify for its name, and one that offers no TLS. Each refusal says why
+and what to do: trust the server's authority by `tls_roots`, or
+TURBOREL_TLS_ROOTS, or name a weaker mode knowingly. A test, or a server
+on a network the operator trusts, names `disable`, `prefer` or
+`require`. `turboreld --dir DB tls init` gives a server a certificate
+the default verifies.
+
+```go
+settings, _ := turborel.SettingsFromURI("turborel://ANN@127.0.0.1:17433/")
+_, err = settings.Connect(ctx)
+fmt.Println(err)
+// SQLCODE -919 (SQLSTATE 08006): no certificate authority is trusted, and tls_mode verify-full verifies the server's certificate: name the PEM file of the authority that signed it by tls_roots, or trust the platform's by tls_system_roots, or choose a weaker tls_mode knowingly, as require, which encrypts without verifying, or disable, which is plain TCP
+```
 
 A password is proved by SCRAM-SHA-256, bound to the TLS channel unless
-`channel_binding=disable`; `channel_binding=require` refuses, before it
-proves anything, a connection that cannot bind. A password over plain
+`channel_binding=disable`. Named by none, `channel_binding` is `require`
+for SCRAM over TLS that `verify-ca` or `verify-full` verifies, so a
+server in the middle that offers SCRAM unbound is refused, and `prefer`
+elsewhere; `Settings.BindingFor` gives the one a connection takes.
+`channel_binding=require` refuses, before it proves anything, a
+connection that cannot bind. A password over plain
 TCP is refused before it is sent. With no password, a client certificate
 named by `tls_certificate` and `tls_key` proves the user, else trust.
 Every connection the same settings make shares one SCRAM key cache, so

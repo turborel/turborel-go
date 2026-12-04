@@ -287,7 +287,11 @@ func (s *Scram) prove(serverFirst string) ([]byte, error) {
 	}
 
 	if s.binding == BindingRequire && !s.channel.bound() {
-		return nil, scramRefused("channel binding is required, and this connection is not bound")
+		// Named as the setting is, so a program sees how to take it
+		// unbound, knowingly.
+		return nil, scramRefused("channel binding is required, and this connection is not bound: TLS alone binds " +
+			"one, TLS 1.2 only by a certificate that defines a binding, and channel_binding prefer takes it " +
+			"unbound, chosen knowingly")
 	}
 
 	both, salt, iterations, err := s.readFirst(serverFirst)

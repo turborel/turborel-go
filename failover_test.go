@@ -239,6 +239,7 @@ func TestConnectBySettings(t *testing.T) {
 
 	ctx := context.Background()
 	preferring := localSettings(closedPort(t), listen(t, nil, greeted(nil)))
+	preferring.TLSMode = TLSPrefer
 
 	c, err := preferring.Connect(ctx)
 	if err != nil || c.target == nil || !c.target.IsPlainTCP() {
@@ -267,6 +268,7 @@ func TestConnectBySettings(t *testing.T) {
 
 	unresolved := localSettings()
 	unresolved.Hosts = []Host{{Name: "nowhere.invalid", Port: 1}, {Name: "nowhere.invalid", Port: 2}}
+	unresolved.TLSMode = TLSDisable
 
 	_, err = unresolved.Connect(ctx)
 	if err == nil || !strings.Contains(err.Error(), "nowhere.invalid:1: cannot resolve the name") {
@@ -289,7 +291,7 @@ func TestSettingsRefuseProof(t *testing.T) {
 	ctx := context.Background()
 
 	bound := localSettings(listen(t, nil))
-	bound.TLSMode, bound.ChannelBinding = TLSDisable, BindingRequire
+	bound.TLSMode, bound.ChannelBinding, bound.HasChannelBinding = TLSDisable, BindingRequire, true
 
 	_, err := bound.Connect(ctx)
 	assertState(t, err, sqlstateInvalidAuthorization)
@@ -301,10 +303,10 @@ func TestSettingsRefuseProof(t *testing.T) {
 	assertState(t, err, sqlstateInvalidAuthorization)
 
 	verifying := localSettings(1)
-	verifying.TLSMode = TLSVerifyFull
 
-	if _, err := verifying.Connect(ctx); err == nil {
-		t.Error("verify-full trusted no authority")
+	if _, err := verifying.Connect(ctx); err == nil || !strings.Contains(err.Error(), "tls_mode verify-full verifies") ||
+		!strings.Contains(err.Error(), "tls_roots") || !strings.Contains(err.Error(), "weaker tls_mode knowingly") {
+		t.Errorf("verify-full, the default, trusting no authority gave %v", err)
 	}
 
 	verifying.TLSMode = TLSVerifyCA
@@ -313,6 +315,7 @@ func TestSettingsRefuseProof(t *testing.T) {
 	}
 
 	presenting := localSettings(1)
+	presenting.TLSMode = TLSRequire
 	presenting.TLS.Certificate = "client.pem"
 
 	if _, err := presenting.Connect(ctx); err == nil || !strings.Contains(err.Error(), "none is named") {

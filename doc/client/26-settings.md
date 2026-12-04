@@ -44,9 +44,10 @@ type Settings struct {
 	User            string
 	Password        string
 	HasPassword     bool
-	TLSMode         TLSMode
-	ChannelBinding  ChannelBinding
-	ApplicationName string
+	TLSMode           TLSMode
+	ChannelBinding    ChannelBinding
+	HasChannelBinding bool
+	ApplicationName   string
 	ConnectTimeout  time.Duration
 	Passfile        string
 	Target          TargetRole
@@ -60,9 +61,10 @@ func Resolve(explicit Options) (*Settings, error)
 func ResolveIn(explicit Options, variable func(name string) (string, bool)) (*Settings, error)
 func SettingsFromURI(uri string) (*Settings, error)
 func (s *Settings) PasswordFor(host Host) (string, bool)
+func (s *Settings) BindingFor(binds, overTLS bool) ChannelBinding
 func (s *Settings) Connect(ctx context.Context) (*Conn, error)
 
-type TLSMode uint8     // TLSPrefer, TLSDisable, TLSRequire, TLSVerifyCA, TLSVerifyFull
+type TLSMode uint8     // TLSVerifyFull, TLSPrefer, TLSDisable, TLSRequire, TLSVerifyCA
 type TargetRole uint8  // TargetAny, TargetReadWrite, TargetReadOnly
 type LoadBalance uint8 // LoadBalanceDisable, LoadBalanceRandom
 type Role uint8        // RoleReadWrite, RoleReadOnly, RoleUnknown
@@ -81,10 +83,11 @@ both never show the password.
 `Settings.Connect` tries each host, in order or shuffled under
 `LoadBalanceRandom`, each address its name resolves to, a host whose
 `Path` is set being its Unix socket or named pipe. Over TCP it opens TLS
-as `TLSMode` says, under `TLSPrefer` connecting again over plain TCP to
+as `TLSMode` says, `TLSVerifyFull`, its zero value, unless the settings
+name another, under `TLSPrefer` connecting again over plain TCP to
 a server whose handshake fails. It proves a password, the settings' or
-`PasswordFor`'s, by SCRAM with the settings' channel binding and key
-cache; with none, the certificate `TLS.Certificate` names, else trust.
+`PasswordFor`'s, by SCRAM with the channel binding `BindingFor` gives
+and the settings' key cache; with none, the certificate `TLS.Certificate` names, else trust.
 A certificate and key held in memory, as from the platform's keychain,
 is presented as an `Identity`, set in `TLS.Identity` in place of the
 files `tls_certificate` and `tls_key` name, and proves the user by
@@ -119,7 +122,7 @@ with no INFORMATION_SCHEMA.REPLICAS taking changes.
 | 08001 | SQLCODE -919: a setting that cannot be read, as a TLS version not 1.2 or 1.3, or a key exchange list of no group, a name no group has, a group twice, or none crypto/tls offers; a service file unread, malformed, or without the section; no user; no server kept, the message naming each address and why |
 | 28000 | SQLCODE -919: channel binding required by a connection that cannot bind; a password over plain TCP; the last server tried refused the user |
 | 0P000 | The role named is none, or granted neither to the user nor to PUBLIC; no connection is made |
-| 08006 | SQLCODE -919: a TLS file that cannot be read; verify-ca or verify-full with no authority trusted; a client certificate with no key |
+| 08006 | SQLCODE -919: a TLS file that cannot be read; verify-ca or verify-full with no authority trusted, saying to name `tls_roots` or `tls_system_roots`, or a weaker mode knowingly; a handshake that fails, of a certificate that does not verify saying to trust its authority by `tls_roots` or name a weaker mode knowingly, and of a server offering no TLS to offer it or name `disable` or `prefer` knowingly; a client certificate with no key |
 
 Of one address tried, its own failure is given.
 
