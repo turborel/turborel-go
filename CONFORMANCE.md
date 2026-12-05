@@ -57,10 +57,10 @@ The same in every driver; the status of each row is in its table.
 
 | Part | Rows |
 |---|---|
-| The protocol | 298 |
+| The protocol | 299 |
 | The client library | 108 |
 | Settings, pipelines and pools | 91 |
-| All but the standard API | 497 |
+| All but the standard API | 498 |
 
 ---
 
@@ -609,6 +609,7 @@ they follow Turborel's RULES.md D89 and `src/json/binary.rs`.
 | P-ERRN-7 | SQLSTATE 01T03, SQLCODE 0, the user's default role passed over as the session began, a Notice of severity WARNING before Ready | `[PROTOCOL Errors and notices]` | done |
 | P-ERRN-8 | SQLSTATE 08T01, SQLCODE -919, the connection refused and not to be retried, while the database is held REFUSED, its message the operator's | `[PROTOCOL Errors and notices]` | done |
 | P-ERRN-9 | SQLSTATE 08T02, a login refused while the database is opened again in place (a replica's node starting, deposed or taking over); passes once it is open | `[PROTOCOL Errors and notices]` | done |
+| P-ERRN-10 | SQLSTATE 08007, SQLCODE -922, a commit in doubt: its outcome is unknown, so the driver never retries or replays the COMMIT (nor the transaction) on its own, with no failover round, pool retry or transient classification; it is given whole to the application, which decides | `[PROTOCOL Errors and notices]` | done |
 
 ### Sample frames
 

@@ -251,14 +251,15 @@ func named(args []driver.Value) []driver.NamedValue {
 }
 
 // usable fails with the connection's failure, wrapping driver.ErrBadConn,
-// if it was lost before the call; a refusal not to be retried, 08T01,
-// wraps none, so database/sql tries no other connection.
+// if it was lost before the call; a refusal not to be retried, 08T01, or
+// a commit in doubt, 08007, wraps none, so database/sql tries no other
+// connection.
 func (c *sqlConn) usable() error {
 	if c.conn.lost == nil {
 		return nil
 	}
 
-	if c.conn.lost.SQLState == sqlstateNotRetried {
+	if state := c.conn.lost.SQLState; state == sqlstateNotRetried || state == sqlstateCommitInDoubt {
 		return c.conn.lost
 	}
 

@@ -141,3 +141,56 @@ func TestRoleRefusedFails(t *testing.T) {
 		t.Error("a ChangeUser refused kept the connection")
 	}
 }
+
+// TestCommitInDoubt gives a commit in doubt whole, never sending it again.
+//
+// Verifies: [PROTOCOL Errors and notices] SQLSTATE 08007, SQLCODE -922, a
+// commit in doubt, is given whole to the program, through database/sql
+// too, wrapping no driver.ErrBadConn there or after, so database/sql
+// tries it on no other connection; no second COMMIT is sent, nor the
+// transaction replayed.
+func TestCommitInDoubt(t *testing.T) {
+	t.Parallel()
+
+	const sqlcodeInDoubt = -922
+
+	after := make(chan int, 1)
+	c := &sqlConn{conn: openGranted(t, nil, func(f *fake) {
+		f.expect(kindQuery)
+		f.failure(sqlcodeInDoubt, sqlstateCommitInDoubt)
+
+		more := 0
+
+		for {
+			if _, _, err := readFrame(f.r, maxBody, false); err != nil {
+				break
+			}
+
+			more++
+		}
+
+		after <- more
+	})}
+
+	tx, err := c.BeginTx(context.Background(), driver.TxOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	err = tx.Commit()
+	assertState(t, err, sqlstateCommitInDoubt)
+
+	if errors.Is(err, driver.ErrBadConn) || asError(err).SQLCode != sqlcodeInDoubt {
+		t.Errorf("the commit in doubt gave %v", err)
+	}
+
+	if err := c.usable(); errors.Is(err, driver.ErrBadConn) || asError(err).SQLState != sqlstateCommitInDoubt {
+		t.Errorf("after the commit in doubt, %v", err)
+	}
+
+	_ = c.Close()
+
+	if more := <-after; more != 0 {
+		t.Errorf("%d requests were sent after the commit in doubt", more)
+	}
+}

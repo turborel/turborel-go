@@ -21,6 +21,10 @@ const (
 	// its database is held REFUSED, not to be retried [PROTOCOL A refusal
 	// not to be retried]: no next server tried, no ErrBadConn given.
 	sqlstateNotRetried = "08T01"
+	// sqlstateCommitInDoubt is a commit whose outcome is unknown
+	// [PROTOCOL Errors and notices]: never retried or replayed, and no
+	// ErrBadConn given, so database/sql tries it on no other connection.
+	sqlstateCommitInDoubt = "08007"
 	// sqlstateReopening refuses a login while the database is opened again
 	// in place, passing once it is open.
 	sqlstateReopening = "08T02"
