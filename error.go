@@ -35,6 +35,9 @@ const (
 	sqlstateRemoved = "TBR04"
 	// sqlcodeGone is the SQLCODE of TBS01 and TBR04.
 	sqlcodeGone int32 = -917
+	// sqlstateInvalidCursorState is a cursor open, or not open, as a
+	// request needs it otherwise.
+	sqlstateInvalidCursorState = "24000"
 	// sqlstateReopening refuses a login while the database is opened again
 	// in place, passing once it is open.
 	sqlstateReopening = "08T02"

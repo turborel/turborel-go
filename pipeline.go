@@ -129,6 +129,16 @@ func (p *Pipeline) Run(ctx context.Context) ([]Piped, error) {
 		sent = guarded(sent)
 	}
 
+	// A cursor of a queued statement whose transaction ended is closed
+	// first, as the server still holds it (turborel#119).
+	for _, q := range sent {
+		if q.kind == queuedExecute {
+			if err := c.closeEnded(ctx, q.statement.number, 0, false); err != nil {
+				return nil, err
+			}
+		}
+	}
+
 	defer c.during(ctx)()
 
 	c.leaveCopy(queryRequest{})

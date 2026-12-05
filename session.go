@@ -148,6 +148,14 @@ func (c *Conn) took(rep reply) reply {
 
 // noted notes what a reply says of the session's transaction.
 func (c *Conn) noted(rep reply) reply {
+	was := c.active
+
+	defer func() {
+		if was && !c.active {
+			c.transactionEnded()
+		}
+	}()
+
 	switch r := rep.(type) {
 	case completeReply:
 		c.active = r.completion.Active

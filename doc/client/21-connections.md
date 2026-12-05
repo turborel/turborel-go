@@ -112,6 +112,11 @@ write that fails as the server has closed reads that last reply, past
 any before it, and gives the server's Error, not 08006, with requests
 pipelined behind the one refused; each call after fails by that Error.
 
+Each wait is bounded by a deadline set as it begins, from a monotonic
+clock. A read, a write or a connect a signal interrupts is made again
+by Go's runtime, no failure of the connection, with the time left of
+that deadline, never the whole timeout again.
+
 `Terminate` ends the session as SESSION.COMMIT_AT_END says, reading the
 server's replies until it closes, past a Notice or Status, an Error's
 failure given; on a stream that takes deadlines, `Open`'s too, it waits

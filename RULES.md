@@ -390,7 +390,7 @@ twice in The Native Protocol, under Requests and under Replies, so a
 citation of it says which it means.
 
 The checks tool keeps the headings of those three documents, copied at
-the Turborel commit CONFORMANCE.md names, and refuses a citation of a
+the Turborel commit `internal/xtask/headings.go` names, 6ed0dbdf, and refuses a citation of a
 heading, decision or rule that is not there (R-TRACE-2). In Go,
 a test cites by its doc comment, beginning `Verifies:`.
 
@@ -492,7 +492,7 @@ citation and its target (D6, R-TRACE-1, R-TRACE-2), no comment citing
 TODO.md (R-DOC-5), and the manual's titles, `[Contents](README.md)`
 lines, contents pages and links (R-DOC-7). It keeps the headings of
 Turborel's three documents in `internal/xtask/headings.go`, at the
-commit CONFORMANCE.md names.
+commit it names.
 
 #### D13. Go's `testing` package and its fuzzing
 
@@ -526,7 +526,7 @@ coverage (D7).
 
 `testdata/05-protocol-frames.tsv` is Turborel's
 `doc/client/05-protocol-frames.tsv` copied byte for byte at 6ed0dbdf,
-the commit CONFORMANCE.md names, and moves with that pin. A copy, rather
+the commit the headings are pinned to, and moves with that pin. A copy, rather
 than a read of a Turborel checkout in a test skipped where there is
 none, runs wherever the unit tests run, on every platform, and gives the
 same result each time (R-TEST-5). The tests read each server frame from
