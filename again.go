@@ -7,7 +7,8 @@ package turborel
 // one of them refusing so, is made again within the connect timeout. Each
 // wait is the longer of twice the one before and the time the round
 // took, so the rounds cost the server no more than half the time, and the
-// last wait ends by the timeout. With no connect timeout there is no
+// last wait ends by the timeout. Each wait is at least 1 ms, so rounds
+// never follow each other at once. With no connect timeout there is no
 // bound to keep, and no round is made again.
 
 import "time"
@@ -15,10 +16,15 @@ import "time"
 // doubled is how much longer each wait is than the one before.
 const doubled = 2
 
+// leastWait is the shortest wait, so a round a clock measures as taking
+// no time, as a coarse one may, is never made again at once, each wait
+// doubling from it.
+const leastWait = time.Millisecond
+
 // pause is the wait before the next round, after one that took round and
-// the wait before.
+// the wait before: at least leastWait.
 func pause(before, round time.Duration) time.Duration {
-	return max(doubled*before, round)
+	return max(doubled*before, round, leastWait)
 }
 
 // again is whether the round that gave all is made again after waiting

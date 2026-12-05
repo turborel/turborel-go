@@ -16,7 +16,8 @@ import (
 // refused for a reopen, SQLSTATE 08T02, by its SQLSTATE alone, and the
 // wait ends within the connect timeout; never with no timeout, and never
 // for another refusal, as 08004, 08T01 or 08006. Each wait doubles, or is
-// the round's time if that is longer [PROTOCOL Errors and notices].
+// the round's time if that is longer, and is at least 1 ms, so a round
+// measured as 0 is not made again at once [PROTOCOL Errors and notices].
 func TestReopenAgain(t *testing.T) {
 	t.Parallel()
 
@@ -45,6 +46,10 @@ func TestReopenAgain(t *testing.T) {
 	ms := time.Millisecond
 	if pause(0, 3*ms) != 3*ms || pause(3*ms, ms) != 6*ms || pause(6*ms, 20*ms) != 20*ms {
 		t.Error("each wait is twice the one before, or the round's, if longer")
+	}
+
+	if first := pause(0, 0); first != ms || pause(first, 0) != 2*ms {
+		t.Error("a round measured as taking no time waits 1 ms, then doubles")
 	}
 }
 

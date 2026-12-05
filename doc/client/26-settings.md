@@ -128,7 +128,7 @@ with no INFORMATION_SCHEMA.REPLICAS taking changes.
 Of one address tried, its own failure is given. A round of the hosts
 that kept none, one refusing with 08T02 as its database is opened again
 in place, is made again after a wait, each wait twice the one before and
-at least as long as the round took, while the wait ends within
+at least as long as the round took and 1 ms, while the wait ends within
 `ConnectTimeout` from the first round; with a `ConnectTimeout` of 0, no
 round is made again. A context done ends the waiting with the round's
 failure.
