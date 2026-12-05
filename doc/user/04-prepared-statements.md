@@ -17,6 +17,13 @@ fmt.Println(got.Rows[0][0])
 // Grace
 ```
 
+A value is cast to its `?`'s type. One longer than the column an INSERT
+or UPDATE stores it in is cut to it, and the statement completes with
+the warning 01004. A string compared with a column is never cut to the
+column's length, so one longer matches nothing and warns of nothing. A
+string longer than the longest of its kind, 32767 characters or octets,
+is refused with SQLSTATE 07006.
+
 A CALL takes a `?` for an OUT or INOUT parameter too. The connection
 asks for `parameter-modes`; granted it, a CALL's `Parameters` are every
 `?`, each with the `Mode` and `Ordinal` position of the procedure's

@@ -154,6 +154,7 @@ the connection lost.
 
 | SQLSTATE | When |
 |---|---|
+| 07006 | A string value longer than the longest of its kind, 32767 characters or octets, never cut |
 | 24000 | A cursor already open, or not open; a statement deallocated or replaced while its cursor is open |
 | 26000 | A statement deallocated, or of no such number |
 | 40002 | A commit, of autocommit, that failed |

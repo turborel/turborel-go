@@ -58,9 +58,9 @@ The same in every driver; the status of each row is in its table.
 | Part | Rows |
 |---|---|
 | The protocol | 298 |
-| The client library | 107 |
+| The client library | 108 |
 | Settings, pipelines and pools | 91 |
-| All but the standard API | 496 |
+| All but the standard API | 497 |
 
 ---
 
@@ -696,6 +696,7 @@ From `doc/client/03-library.md`, The Client Library.
 | C-PREP-6 | A prepared statement valid across transactions | `[CLIENT Prepared statements]` | done |
 | C-PREP-7 | A column's declared type, its name and as SQL writes it, granted `declared-types`, which connecting asks for; the type written gives the declared type where told, else the type its tag says | `[CLIENT Prepared statements]` | done |
 | C-PREP-8 | A prepared CALL's parameters each with its mode (IN, INOUT, OUT) and ordinal position, granted `parameter-modes`, which connecting asks for; an OUT parameter is described, given no value, and read back from the CALL's result | `[CLIENT Prepared statements]` | done |
+| C-PREP-9 | A string parameter compared with a column is never cut to the column's length (an over-long one matches nothing and warns nothing); one longer than the longest of its kind, 32767 characters or octets, is refused with SQLSTATE 07006; an INSERT or UPDATE into a shorter column still cuts it with 01004 | `[CLIENT Prepared statements]` | done |
 
 ### Debugging routines
 
