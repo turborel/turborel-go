@@ -57,10 +57,10 @@ The same in every driver; the status of each row is in its table.
 
 | Part | Rows |
 |---|---|
-| The protocol | 314 |
+| The protocol | 315 |
 | The client library | 111 |
-| Settings, pipelines and pools | 93 |
-| All but the standard API | 518 |
+| Settings, pipelines and pools | 94 |
+| All but the standard API | 520 |
 
 ---
 
@@ -625,6 +625,7 @@ they follow Turborel's RULES.md D89 and `src/json/binary.rs`.
 | P-ERRN-15 | SQLSTATE TB918, "The memory budget is spent, a buffer pool has no frame free, a recursive query takes more iterations than EXECUTOR.MAX_ITERATIONS, or a user runs as many statements as its STATEMENT LIMIT allows" (Appendix A): the statement failed, the connection kept, never run again on the driver's own | `[PROTOCOL Errors and notices]` | done |
 | P-ERRN-16 | SQLSTATEs TB910 "The Rust API was misused, or a defect, or a registered vector distance function that breaks its contract; or a change of a replica group ALTER DATABASE refuses, REPLICATION MEMBERS of a database no server can make a group, keeping fewer than half the group's members, rounded up, or adding a member numbered no higher than every number the group has given, and PRIMARY TO of a database kept by no group or while a change of the members or a hand-over is pending (ALTER DATABASE)", TB912 "Refused by the transaction policy", TB914 "A table damaged by a change that could not be undone", TB915 "A file could not be read, written or synced" and TB916 "Stored data failed its checksum or format" (Appendix A): each given whole as the server sent it, never of class 08, the connection kept, never retried | `[PROTOCOL Errors and notices]` | done |
 | P-ERRN-17 | Class 25: 25000 "Invalid transaction state", 25001 "Invalid transaction state: active SQL-transaction, of SET ROLE", 25006 "Invalid transaction state: read-only SQL-transaction, of TRUNCATE TABLE and MERGE, and of every change while DATABASE.READ_ONLY is ON; other changes in a READ ONLY transaction are 25000" (Appendix A): given as the server sent it, the connection and the transaction's state as the Error's active flag says, never retried | `[PROTOCOL Errors and notices]` | done |
+| P-ERRN-18 | SQLSTATE 28T02, SQLCODE -919, "Invalid authorization specification: a cluster node's certificate binds it, or binds the node asked, to other ranges than the one a request or CLUSTER.RANGES names" (Appendix A), which a statement on a compute node may meet: an Error of class 28 with SQLCODE -919 ends the connection, at login and when the session's user is dropped (28000), except 28T02: after a statement's 28T02 the server keeps the session, so the driver keeps the connection, deciding by the SQLSTATE 28T02 and not by SQLCODE -919; it is given whole and never retried on the driver's own, as a certificate does not change by itself | `[PROTOCOL Errors and notices]` | done |
 
 ### Sample frames
 
@@ -918,6 +919,7 @@ From `doc/client/04-library-connections.md`, Connection Settings, Pipelines and 
 | C-HOSTS-10 | A round of the hosts that kept none, one refusing with 08T02, is made again after a wait, each wait twice the one before and at least as long as the round took, all within the connect timeout from the first round; with `connect_timeout=0` no round is made again | `[CLIENT Several servers]` | done |
 | C-HOSTS-11 | A server that answers SQLSTATE TBS01 is passed for the next host, as one gone: with several hosts, connecting or a pool's next connection moves to the next, never sending to that server again on its own; the decision is by SQLSTATE TBS01 alone, never by SQLCODE, as -917 is also every class 25 state, a backup's 25000 refusal of a change among them, whose server is healthy | `[CLIENT Several servers]` | done |
 | C-HOSTS-12 | A server that answers SQLSTATE TBR04, a member removed from its group, is passed for the next host, as one gone: with several hosts, connecting or a pool's next connection moves to the next, never sending to that server again on its own; the decision is by SQLSTATE TBR04 alone, never by SQLCODE, as -917 is also every class 25 state, a backup's 25000 refusal of a change among them, whose server is healthy | `[CLIENT Several servers]` | done |
+| C-HOSTS-13 | "A login refused with 53100 while the database waits for room under its STORAGE.MAX_BYTES to be opened again is no such moment's wait, as it lasts until an operator raises the limit or frees files, so a client passes to its next host and does not make the round again for it" (The Native Protocol; Turborel's RULES.md D3641): decided by SQLSTATE 53100 at login alone | `[CLIENT Several servers]` | done |
 
 ### TLS by mode
 

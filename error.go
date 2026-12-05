@@ -38,6 +38,9 @@ const (
 	// sqlstateInvalidCursorState is a cursor open, or not open, as a
 	// request needs it otherwise.
 	sqlstateInvalidCursorState = "24000"
+	// sqlstateOtherRanges is a statement on a cluster node whose
+	// certificate binds it to other ranges: the session kept.
+	sqlstateOtherRanges = "28T02"
 	// sqlstateReopening refuses a login while the database is opened again
 	// in place, passing once it is open.
 	sqlstateReopening = "08T02"

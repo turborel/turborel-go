@@ -133,7 +133,9 @@ at least as long as the round took and 1 ms, while the wait ends within
 round is made again. A context done ends the waiting with the round's
 failure. A server that answers TBS01 or TBR04 is gone: the
 settings pass it for the next host from then on, a pool's next
-connection too, giving its failure where it is the only one.
+connection too, giving its failure where it is the only one. A login
+refused with 53100, the database waiting for room under its
+STORAGE.MAX_BYTES, passes to the next host and makes no round again.
 
 ## EXAMPLES
 

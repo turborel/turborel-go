@@ -401,3 +401,79 @@ func TestReadOnlyRefusalNotGone(t *testing.T) {
 
 	_ = next.Close()
 }
+
+// TestStorageFullAtLogin passes a server whose database waits for room.
+//
+// Verifies: [CLIENT Several servers] a login refused with SQLSTATE 53100,
+// as the database waits for room under its STORAGE.MAX_BYTES, passes to
+// the next host, and is never a reason to make the round of the hosts
+// again; a server alone so refused is tried once, its failure given;
+// decided by SQLSTATE 53100 at login alone, a statement's 53100 keeping
+// its connection.
+func TestStorageFullAtLogin(t *testing.T) {
+	t.Parallel()
+
+	const storageFull = "53100"
+
+	next := localSettings(listen(t, rejected(storageFull)), listen(t, greeted(nil)))
+	next.TLSMode = TLSDisable
+
+	conn, err := next.Connect(context.Background())
+	if err != nil {
+		t.Fatalf("the next host after 53100: %v", err)
+	}
+
+	_ = conn.Close()
+
+	port, made := reopeningAs(t, storageFull, 2)
+	alone := localSettings(port)
+	alone.TLSMode = TLSDisable
+
+	_, err = alone.Connect(context.Background())
+	if assertState(t, err, storageFull); made.Load() != 1 {
+		t.Errorf("a server waiting for room was tried %d times", made.Load())
+	}
+
+	c := openGranted(t, nil, func(f *fake) {
+		f.expect(kindQuery)
+		f.failure(-904, storageFull)
+	})
+
+	_, err = c.Query(context.Background(), "INSERT INTO T VALUES (1)")
+	if assertState(t, err, storageFull); c.IsLost() {
+		t.Error("a statement's 53100 lost the connection")
+	}
+}
+
+// TestRangeRefusalKeepsConnection gives a statement's 28T02 whole and
+// keeps the connection.
+//
+// Verifies: [PROTOCOL Errors and notices] SQLSTATE 28T02, SQLCODE -919, a
+// cluster node's certificate bound to other ranges, which a statement on
+// a compute node may meet: decided by its SQLSTATE, of class 28, never by
+// SQLCODE -919 as a connection lost (turborel#120); given whole, the
+// connection kept and not ErrBadConn to database/sql, and nothing run
+// again.
+func TestRangeRefusalKeepsConnection(t *testing.T) {
+	t.Parallel()
+
+	sent := &Error{SQLCode: sqlcodeConnection, SQLState: sqlstateOtherRanges, Message: "bound to other ranges"}
+	requests := make(chan int, 1)
+	c := &sqlConn{conn: openGranted(t, nil, func(f *fake) {
+		f.expect(kindQuery)
+		f.reply(kindError, func(w *writer) { w.failure(sent) })
+		requests <- countRequests(f)
+	})}
+
+	_, err := c.conn.Query(context.Background(), "SELECT K FROM R")
+	if got := asError(err); got.SQLState != sent.SQLState || got.Message != sent.Message || c.conn.IsLost() ||
+		c.usable() != nil {
+		t.Errorf("28T02 gave %v, lost %v", err, c.conn.IsLost())
+	}
+
+	_ = c.conn.stream.Close() // Ended with no request, so any request counted is one the driver made.
+
+	if n := <-requests; n != 0 {
+		t.Errorf("%d requests followed", n)
+	}
+}

@@ -219,15 +219,20 @@ func (c *Conn) failed(err error) error {
 	return err
 }
 
-// endsConnection says whether failure ends the connection it came on: a
-// server gone, TBS01 or TBR04, serves the connection nothing more, so it
-// is taken as lost too.
+// endsConnection says whether failure ends the connection it came on: one
+// of class 08 but 08003; of class 28 and SQLCODE -919, as a login refused
+// or the session's user dropped, 28000 (turborel#121), but 28T02; and a
+// server gone, TBS01 or TBR04, which serves the connection nothing more.
 func endsConnection(failure *Error) bool {
 	if isGone(failure) {
 		return true
 	}
 
-	connecting := failure.SQLCode == sqlcodeConnection && strings.HasPrefix(failure.SQLState, classAuthorization)
+	// A statement's 28T02, of a cluster node's certificate bound to other
+	// ranges, keeps the session though its SQLCODE is -919: decided by
+	// its SQLSTATE, as turborel-client does not yet (turborel#120).
+	connecting := failure.SQLCode == sqlcodeConnection && strings.HasPrefix(failure.SQLState, classAuthorization) &&
+		failure.SQLState != sqlstateOtherRanges
 	another := failure.SQLState == sqlstateConnectionNotExist
 
 	return strings.HasPrefix(failure.SQLState, classConnection) && !another || connecting

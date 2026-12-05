@@ -90,7 +90,11 @@ made again. A refusal of 08T01 ends the connecting at once. A server
 that answers TBS01, its store taken by a newer opener, or TBR04, a
 member removed from its replica group, is gone: its connection is lost,
 and the settings pass it for the next host from then on, a pool's next
-connection too, never connecting to it again on their own.
+connection too, never connecting to it again on their own. A login
+refused with 53100, as the database waits for room under its
+STORAGE.MAX_BYTES, passes to the next host too, and is no reason to make
+the round again, as that wait lasts until an operator raises the limit
+or frees files.
 
 ```go
 options.Set(turborel.OptionTarget, "read-only")
