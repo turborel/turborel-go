@@ -455,32 +455,43 @@ func TestStorageFullAtLogin(t *testing.T) {
 // TestRangeRefusalKeepsConnection gives a statement's 28T02 whole and
 // keeps the connection.
 //
-// Verifies: [PROTOCOL Errors and notices] SQLSTATE 28T02, SQLCODE -919, a
+// Verifies: [PROTOCOL Errors and notices] SQLSTATE 28T02, SQLCODE -104, a
 // cluster node's certificate bound to other ranges, which a statement on
-// a compute node may meet: decided by its SQLSTATE, of class 28, never by
-// SQLCODE -919 as a connection lost (turborel#120); given whole, the
-// connection kept and not ErrBadConn to database/sql, and nothing run
-// again.
+// a compute node may meet: a statement's class 28 of an SQLCODE other
+// than -919 leaves the connection, as 28T02 and the 28000 of SET SESSION
+// AUTHORIZATION do, while one of -919, the session's user dropped, ends it
+// (Turborel's RULES.md D3720); each given whole, a connection kept not
+// ErrBadConn to database/sql, and nothing run again.
 func TestRangeRefusalKeepsConnection(t *testing.T) {
 	t.Parallel()
 
-	sent := &Error{SQLCode: sqlcodeConnection, SQLState: sqlstateOtherRanges, Message: "bound to other ranges"}
-	requests := make(chan int, 1)
-	c := &sqlConn{conn: openGranted(t, nil, func(f *fake) {
-		f.expect(kindQuery)
-		f.reply(kindError, func(w *writer) { w.failure(sent) })
-		requests <- countRequests(f)
-	})}
+	for _, k := range []struct {
+		code  int32
+		state string
+		lost  bool
+	}{
+		{-104, sqlstateOtherRanges, false},
+		{-104, sqlstateInvalidAuthorization, false},
+		{-919, sqlstateInvalidAuthorization, true},
+	} {
+		sent := &Error{SQLCode: k.code, SQLState: k.state, Message: "as the server said"}
+		requests := make(chan int, 1)
+		c := &sqlConn{conn: openGranted(t, nil, func(f *fake) {
+			f.expect(kindQuery)
+			f.reply(kindError, func(w *writer) { w.failure(sent) })
+			requests <- countRequests(f)
+		})}
 
-	_, err := c.conn.Query(context.Background(), "SELECT K FROM R")
-	if got := asError(err); got.SQLState != sent.SQLState || got.Message != sent.Message || c.conn.IsLost() ||
-		c.usable() != nil {
-		t.Errorf("28T02 gave %v, lost %v", err, c.conn.IsLost())
-	}
+		_, err := c.conn.Query(context.Background(), "SELECT K FROM R")
+		if got := asError(err); got.SQLState != k.state || got.Message != sent.Message || c.conn.IsLost() != k.lost ||
+			(c.usable() == nil) == k.lost {
+			t.Errorf("%s of %d gave %v, lost %v", k.state, k.code, err, c.conn.IsLost())
+		}
 
-	_ = c.conn.stream.Close() // Ended with no request, so any request counted is one the driver made.
+		_ = c.conn.stream.Close() // Ended with no request, so any request counted is one the driver made.
 
-	if n := <-requests; n != 0 {
-		t.Errorf("%d requests followed", n)
+		if n := <-requests; n != 0 {
+			t.Errorf("%s of %d: %d requests followed", k.state, k.code, n)
+		}
 	}
 }

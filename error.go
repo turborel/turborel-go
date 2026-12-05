@@ -36,7 +36,7 @@ const (
 	// sqlcodeGone is the SQLCODE of TBS01 and TBR04.
 	sqlcodeGone int32 = -917
 	// sqlstateOtherRanges is a statement on a cluster node whose
-	// certificate binds it to other ranges: the session kept.
+	// certificate binds it to other ranges, SQLCODE -104: the session kept.
 	sqlstateOtherRanges = "28T02"
 	// sqlstateReopening refuses a login while the database is opened again
 	// in place, passing once it is open.

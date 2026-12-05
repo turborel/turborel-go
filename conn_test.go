@@ -375,9 +375,10 @@ func TestNoticesKept(t *testing.T) {
 // TestEndsConnection tells the failures that end their connection.
 //
 // Verifies: [PROTOCOL Error 'E'] an Error of class 08 but 08003, or of
-// class 28 as the connection is made, ends the connection; others do not,
-// 28T02 of SQLCODE -919 among them, told by its SQLSTATE (turborel#120)
-// [PROTOCOL Errors and notices].
+// class 28 with SQLCODE -919, a login refused or a user dropped, ends the
+// connection; others do not, a statement's class 28 of another SQLCODE
+// among them, as 28T02 and the 28000 of SET SESSION AUTHORIZATION, both
+// -104 (Turborel's RULES.md D3720) [PROTOCOL Errors and notices].
 func TestEndsConnection(t *testing.T) {
 	t.Parallel()
 
@@ -386,7 +387,7 @@ func TestEndsConnection(t *testing.T) {
 		{SQLCode: -919, SQLState: "08004"}: true,
 		{SQLCode: -919, SQLState: "08003"}: false,
 		{SQLCode: -919, SQLState: "28000"}: true,
-		{SQLCode: -919, SQLState: "28T02"}: false,
+		{SQLCode: -104, SQLState: "28T02"}: false,
 		{SQLCode: -104, SQLState: "28000"}: false,
 		{SQLCode: -103, SQLState: "42000"}: false,
 	}
