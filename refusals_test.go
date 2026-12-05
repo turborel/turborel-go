@@ -359,3 +359,45 @@ func countRequests(f *fake) int {
 		}
 	}
 }
+
+// TestReadOnlyRefusalNotGone keeps a server that refuses a change with
+// 25000, SQLCODE -917, as a backup does.
+//
+// Verifies: [CLIENT Several servers] a server is taken as gone by
+// SQLSTATE TBS01 or TBR04 alone, never by SQLCODE -917, which class 25
+// shares: a backup's 25000 refusal of a write keeps the connection, and
+// the settings' next connection goes to that server again [PROTOCOL
+// Errors and notices].
+func TestReadOnlyRefusalNotGone(t *testing.T) {
+	t.Parallel()
+
+	var again atomic.Bool
+
+	backup := listen(t, func(f *fake) {
+		greeted(nil)(f)
+		f.expect(kindQuery)
+		f.failure(sqlcodeGone, sqlstateInvalidTransactionState)
+	}, func(f *fake) {
+		again.Store(true)
+		greeted(nil)(f)
+	})
+	s := localSettings(backup, listen(t, greeted(nil)))
+	s.TLSMode = TLSDisable
+
+	c, err := s.Connect(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = c.Query(context.Background(), "INSERT INTO T VALUES (1)")
+	if assertState(t, err, sqlstateInvalidTransactionState); c.IsLost() {
+		t.Error("25000 of SQLCODE -917 lost the connection")
+	}
+
+	next, err := s.Connect(context.Background())
+	if err != nil || !again.Load() {
+		t.Fatalf("the next connection: %v, the backup tried again %v", err, again.Load())
+	}
+
+	_ = next.Close()
+}
