@@ -200,7 +200,7 @@ func portOf(t *testing.T, listener net.Listener) uint16 {
 
 // localSettings are settings of user u at the local ports given.
 func localSettings(ports ...uint16) *Settings {
-	s := &Settings{User: "u", ConnectTimeout: 2 * time.Second, KeyCache: NewKeyCache()}
+	s := &Settings{User: "u", ConnectTimeout: 2 * time.Second, KeyCache: NewKeyCache(), gone: newGoneSet()}
 	for _, p := range ports {
 		s.Hosts = append(s.Hosts, Host{Name: "127.0.0.1", Port: p})
 	}

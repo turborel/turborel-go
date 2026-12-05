@@ -11,7 +11,7 @@ protocol, `doc/client/05-protocol.md`; the client library,
 `doc/client/03-library.md`; and its settings, pipelines and pools,
 `doc/client/04-library-connections.md`. Each section here is one of
 theirs, and each row cites its heading as the tests cite it (RULES.md
-D6). The headings are those of Turborel's main at 3bcad7bf. Last come
+D6). The headings are those of Turborel's main at 6ed0dbdf. Last come
 the rows of this driver's standard API (RULES.md D2).
 
 **Done** means the driver's code for the row exists and is tested by
@@ -57,10 +57,10 @@ The same in every driver; the status of each row is in its table.
 
 | Part | Rows |
 |---|---|
-| The protocol | 299 |
-| The client library | 108 |
-| Settings, pipelines and pools | 91 |
-| All but the standard API | 498 |
+| The protocol | 314 |
+| The client library | 110 |
+| Settings, pipelines and pools | 93 |
+| All but the standard API | 517 |
 
 ---
 
@@ -176,6 +176,7 @@ From `doc/client/05-protocol.md`, The Native Protocol.
 | P-VAL-101 | A datetime's zoned byte 1 for a type WITH TIME ZONE; without a zone, the displacement the value is shown in | `[PROTOCOL Values]` | done |
 | P-VAL-102 | A large object of at most SERVER.LOB_INLINE_BYTES, 64 KiB by default, read whole; a longer one by its locator, valid until its transaction ends | `[PROTOCOL Values]` | done |
 | P-VAL-103 | A large object sent whole, or as a locator the client made with Lob requests | `[PROTOCOL Values]` | done |
+| P-TAG-18 | No value has tag 18 or 19, the large object types' tags; a value of either tag fails the connection, as a large object's value is tag 20 or 21 | `[PROTOCOL Values]` | done |
 
 ### JSON values
 
@@ -268,6 +269,8 @@ they follow Turborel's RULES.md D89 and `src/json/binary.rs`.
 | P-TAIL-19 | 19 declared: a count `u32`, then each column's type name and its type as SQL writes it, strings, on Prepared and Description | `[PROTOCOL The tail]` | done |
 | P-TAIL-21 | 21 database, a string, on Hello | `[PROTOCOL The tail]` | done |
 | P-TAIL-22 | 22 role, a string, on Hello and ChangeUser | `[PROTOCOL The tail]` | done |
+| P-TAIL-23 | 23 scroll, nothing, on Execute | `[PROTOCOL The tail]` | done |
+| P-TAIL-24 | 24 orientation, a byte, then of 4 and 5 an `i64 as u64`, on Fetch | `[PROTOCOL The tail]` | done |
 | P-TAIL-100 | Tags in increasing order; a tag the message does not take, or one not past the last, fails the connection | `[PROTOCOL The tail]` | done |
 | P-TAIL-101 | A field written only where its capability was granted; a message with an empty tail is its first form exactly | `[PROTOCOL The tail]` | done |
 | P-TAIL-102 | At most 32 attributes, a name of 1 to 64 bytes, a value of at most 1024; more fails the connection | `[PROTOCOL The tail]` | done |
@@ -329,6 +332,7 @@ they follow Turborel's RULES.md D89 and `src/json/binary.rs`.
 | P-CAP-23 | `columns` *(extension)*: the request CopyColumns, a copy's rows by column as text, with `copy` | `[PROTOCOL Capabilities]` | done |
 | P-CAP-24 | `database` *(extension)*: asked to say Hello names its database, tag 21, which every server of the release reads, granted or not | `[PROTOCOL Capabilities]` | done |
 | P-CAP-25 | `role` *(extension)*: asked to say Hello and ChangeUser name the role the session sets, tag 22, which every server of the release reads, granted or not | `[PROTOCOL Capabilities]` | done |
+| P-CAP-26 | `scroll` *(extension)*: a query's cursor opened scrollable, tag 23 on Execute, and moved by a Fetch's orientation, tag 24 | `[PROTOCOL Capabilities]` | done |
 
 ### The end of a connection
 
@@ -389,6 +393,7 @@ they follow Turborel's RULES.md D89 and `src/json/binary.rs`.
 | P-EXEC-3 | `ends` as a Query's; a cursor left open keeps the transaction, ended with it under `fetch-ends` | `[PROTOCOL Execute 'E']` | done |
 | P-EXEC-4 | Cursor 0 unless tag 3 names another, with `cursors`; one already open fails (SQLSTATE 24000) | `[PROTOCOL Execute 'E']` | done |
 | P-EXEC-5 | A CALL with a `?` for an OUT or INOUT parameter first sends one Rows reply of one row, of the columns Prepared gave, each such parameter's value once the procedure ran | `[PROTOCOL Execute 'E']` | done |
+| P-SCROLL-1 | With `scroll`, Execute's tag 23 opens a query's cursor scrollable: read-only, its first rows sent as any cursor's, open past its last row until Close or the transaction's end; tag 23 of a statement not a query left aside; with `fetch-ends`, an Execute that ends the transaction ends it at the cursor's Close alone | `[PROTOCOL Execute 'E']` | done |
 
 ### Fetch 'F'
 
@@ -396,6 +401,9 @@ they follow Turborel's RULES.md D89 and `src/json/binary.rs`.
 |---|---|---|---|
 | P-FETCH-1 | Fetch: statement, rows, tail 3 cursor; Suspended if more, else Complete | `[PROTOCOL Fetch 'F']` | done |
 | P-FETCH-2 | A cursor not open fails (SQLSTATE 24000) | `[PROTOCOL Fetch 'F']` | done |
+| P-SCROLL-2 | With `scroll`, Fetch's tag 24 moves a scrollable cursor first by its orientation, 1 PRIOR, 2 FIRST, 3 LAST, 4 ABSOLUTE J, 5 RELATIVE J (J negative counting from the last, or back), and the row moved to is the first sent; a Fetch without tag 24 moves NEXT | `[PROTOCOL Fetch 'F']` | done |
+| P-SCROLL-3 | A move before the first row or after the last finds none, the cursor left there and open, answered by Complete, of no data (SQLSTATE 02000) if no row was sent; Suspended says the last move found a row; a failed Fetch leaves the cursor where it was | `[PROTOCOL Fetch 'F']` | done |
+| P-SCROLL-4 | A scrollable cursor's Complete counts and times its own Fetch alone; tag 24 of a cursor not scrollable fails (SQLSTATE 42000), the cursor left open as it was; the sample frames execute-scroll, fetch-prior and fetch-absolute encoded byte for byte | `[PROTOCOL Fetch 'F']` | done |
 
 ### Close 'C'
 
@@ -610,6 +618,13 @@ they follow Turborel's RULES.md D89 and `src/json/binary.rs`.
 | P-ERRN-8 | SQLSTATE 08T01, SQLCODE -919, the connection refused and not to be retried, while the database is held REFUSED, its message the operator's | `[PROTOCOL Errors and notices]` | done |
 | P-ERRN-9 | SQLSTATE 08T02, a login refused while the database is opened again in place (a replica's node starting, deposed or taking over); passes once it is open | `[PROTOCOL Errors and notices]` | done |
 | P-ERRN-10 | SQLSTATE 08007, SQLCODE -922, a commit in doubt: its outcome is unknown, so the driver never retries or replays the COMMIT (nor the transaction) on its own, with no failover round, pool retry or transient classification; it is given whole to the application, which decides | `[PROTOCOL Errors and notices]` | done |
+| P-ERRN-11 | SQLSTATE TBS01, SQLCODE -917, "A statement on a database kept in a store whose directory a newer opener took, which it learned by a commit or by its look each STORAGE.FENCE_CHECK_MS. Its database serves nothing, not even a read, until it is stopped." (Appendix A): the driver never retries the statement, or any other, on the same connection, and treats the server as gone, as for a member removed from its group | `[PROTOCOL Errors and notices]` | done |
+| P-ERRN-12 | SQLSTATE TBR04, SQLCODE -917, "A statement on a member removed from its replica group, which learned it entered an epoch that does not name it. Its database serves nothing, not even a read, until its server is stopped. A backup's refusal of a change is 25000." (Appendix A): the driver never retries the statement, or any other, on the same connection, and treats the server as gone | `[PROTOCOL Errors and notices]` | done |
+| P-ERRN-13 | Class 40, the transaction rolled back: 40000 "Transaction rollback", 40001 "Transaction rollback: serialization failure", 40002 "Transaction rollback: integrity constraint violation, at commit" (Appendix A): the driver takes the transaction as ended, no longer active, keeps the connection, and never runs the transaction again on its own; where the standard API has a class for a rolled-back or serialization failure, it is raised as that | `[PROTOCOL Errors and notices]` | done |
+| P-ERRN-14 | SQLSTATE TB911, "Conflict with another transaction: the statement undone, the transaction going on" (Appendix A): the driver keeps the transaction active and the connection, and never runs the statement again on its own | `[PROTOCOL Errors and notices]` | done |
+| P-ERRN-15 | SQLSTATE TB918, "The memory budget is spent, a buffer pool has no frame free, a recursive query takes more iterations than EXECUTOR.MAX_ITERATIONS, or a user runs as many statements as its STATEMENT LIMIT allows" (Appendix A): the statement failed, the connection kept, never run again on the driver's own | `[PROTOCOL Errors and notices]` | done |
+| P-ERRN-16 | SQLSTATEs TB910 "The Rust API was misused, or a defect, or a registered vector distance function that breaks its contract; or a change of a replica group ALTER DATABASE refuses, REPLICATION MEMBERS of a database no server can make a group, keeping fewer than half the group's members, rounded up, or adding a member numbered no higher than every number the group has given, and PRIMARY TO of a database kept by no group or while a change of the members or a hand-over is pending (ALTER DATABASE)", TB912 "Refused by the transaction policy", TB914 "A table damaged by a change that could not be undone", TB915 "A file could not be read, written or synced" and TB916 "Stored data failed its checksum or format" (Appendix A): each given whole as the server sent it, never of class 08, the connection kept, never retried | `[PROTOCOL Errors and notices]` | done |
+| P-ERRN-17 | Class 25: 25000 "Invalid transaction state", 25001 "Invalid transaction state: active SQL-transaction, of SET ROLE", 25006 "Invalid transaction state: read-only SQL-transaction, of TRUNCATE TABLE and MERGE, and of every change while DATABASE.READ_ONLY is ON; other changes in a READ ONLY transaction are 25000" (Appendix A): given as the server sent it, the connection and the transaction's state as the Error's active flag says, never retried | `[PROTOCOL Errors and notices]` | done |
 
 ### Sample frames
 
@@ -698,6 +713,7 @@ From `doc/client/03-library.md`, The Client Library.
 | C-PREP-7 | A column's declared type, its name and as SQL writes it, granted `declared-types`, which connecting asks for; the type written gives the declared type where told, else the type its tag says | `[CLIENT Prepared statements]` | done |
 | C-PREP-8 | A prepared CALL's parameters each with its mode (IN, INOUT, OUT) and ordinal position, granted `parameter-modes`, which connecting asks for; an OUT parameter is described, given no value, and read back from the CALL's result | `[CLIENT Prepared statements]` | done |
 | C-PREP-9 | A string parameter compared with a column is never cut to the column's length (an over-long one matches nothing and warns nothing); one longer than the longest of its kind, 32767 characters or octets, is refused with SQLSTATE 07006; an INSERT or UPDATE into a shorter column still cuts it with 01004 | `[CLIENT Prepared statements]` | done |
+| C-SCROLL-1 | A prepared query's cursor opened scrollable and moved Next, Prior, First, Last, Absolute(j) and Relative(j), the row moved to given first; a move off either end gives none and leaves the cursor open until it is closed | `[CLIENT Prepared statements]` | done |
 
 ### Debugging routines
 
@@ -813,6 +829,7 @@ From `doc/client/03-library.md`, The Client Library.
 | C-AGENT-3 | SET CONNECTION | `[CLIENT The SQL-agent]` | done |
 | C-AGENT-4 | DISCONNECT | `[CLIENT The SQL-agent]` | done |
 | C-AGENT-5 | Every other statement sent to the current connection | `[CLIENT The SQL-agent]` | done |
+| C-AGENT-6 | CONNECT of a connection name in use refused with SQLSTATE 08002, "Connection exception: connection name in use", and SET CONNECTION or DISCONNECT of a name not open with 08003, "Connection exception: connection does not exist" (Appendix A), the program's other connections kept | `[CLIENT The SQL-agent]` | done |
 
 ---
 
@@ -858,7 +875,7 @@ From `doc/client/04-library-connections.md`, Connection Settings, Pipelines and 
 | C-OPT-24 | `database`: the database of those the server serves, an identifier *(extension)*; none, the server's default | `[CLIENT Where settings come from]` | done |
 | C-OPT-25 | `role`: the role the session sets as it signs in, as SET ROLE of it would *(extension)*; none, the user's default role | `[CLIENT Where settings come from]` | done |
 | C-OPT-26 | TURBOREL_DATABASE and TURBOREL_ROLE | `[CLIENT Where settings come from]` | done |
-| C-OPT-27 | A connection refused by the default `verify-full` (no authority trusted, a certificate not of the server's name, or a server offering no TLS) says why and what to do: trust the authority by `tls_roots`, or name a weaker mode knowingly | `[CLIENT TLS by mode]` | done |
+| C-OPT-27 | A connection refused by the default `verify-full` (no authority trusted, a certificate not of the server's name, or a server offering no TLS) says why and what to do: trust the authority by `tls_roots`, or name a weaker mode knowingly | `[CLIENT Where settings come from]` | done |
 
 ### The connection URI
 
@@ -899,6 +916,8 @@ From `doc/client/04-library-connections.md`, Connection Settings, Pipelines and 
 | C-HOSTS-8 | The role a connection's session sees | `[CLIENT Several servers]` | done |
 | C-HOSTS-9 | A refusal of SQLSTATE 08T01 ends the connecting at once, given as the server told it, no host after it tried | `[CLIENT Several servers]` | done |
 | C-HOSTS-10 | A round of the hosts that kept none, one refusing with 08T02, is made again after a wait, each wait twice the one before and at least as long as the round took, all within the connect timeout from the first round; with `connect_timeout=0` no round is made again | `[CLIENT Several servers]` | done |
+| C-HOSTS-11 | A server that answers SQLSTATE TBS01 is passed for the next host, as one gone: with several hosts, connecting or a pool's next connection moves to the next, never sending to that server again on its own | `[CLIENT Several servers]` | done |
+| C-HOSTS-12 | A server that answers SQLSTATE TBR04, a member removed from its group, is passed for the next host, as one gone: with several hosts, connecting or a pool's next connection moves to the next, never sending to that server again on its own | `[CLIENT Several servers]` | done |
 
 ### TLS by mode
 

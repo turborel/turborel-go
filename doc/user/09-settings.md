@@ -86,7 +86,11 @@ refusing so, is made again after a wait, while the wait ends within the
 connect timeout from the first round. Each wait is twice the one before,
 and at least as long as the round took, so a single host is reached once
 its database is open. With `connect_timeout=0`, no limit, no round is
-made again. A refusal of 08T01 ends the connecting at once.
+made again. A refusal of 08T01 ends the connecting at once. A server
+that answers TBS01, its store taken by a newer opener, or TBR04, a
+member removed from its replica group, is gone: its connection is lost,
+and the settings pass it for the next host from then on, a pool's next
+connection too, never connecting to it again on their own.
 
 ```go
 options.Set(turborel.OptionTarget, "read-only")

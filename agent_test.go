@@ -233,3 +233,45 @@ func TestAgentRefusals(t *testing.T) {
 		assertState(t, err, c[1])
 	}
 }
+
+// TestAgentNamesRefused refuses a name in use and a name not open, the
+// program's connections kept.
+//
+// Verifies: [CLIENT The SQL-agent] CONNECT of a connection name in use is
+// refused with SQLSTATE 08002, and SET CONNECTION or DISCONNECT of a name
+// not open with 08003; the program's other connections are kept, the
+// current one still current and in use.
+func TestAgentNamesRefused(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	made := 0
+	connector := ConnectorFunc(func(context.Context, *string, *string) (*Conn, error) {
+		made++
+
+		return openGranted(t, nil, func(f *fake) { //nolint:contextcheck // A scripted server's connection.
+			f.expect(kindQuery)
+			f.done(false)
+		}), nil
+	})
+	a := NewAgent(connector)
+
+	mustAgent(t, a, "CONNECT TO 'one' AS 'a'")
+
+	for _, c := range [][2]string{
+		{"CONNECT TO 'two' AS 'a'", sqlstateNameInUse},
+		{"SET CONNECTION 'x'", sqlstateConnectionNotExist},
+		{"DISCONNECT 'x'", sqlstateConnectionNotExist},
+	} {
+		_, err := a.Query(ctx, c[0])
+		assertState(t, err, c[1])
+	}
+
+	if name, ok := a.CurrentName(); !ok || name != "A" || made != 1 || a.IsLost() {
+		t.Errorf("the current connection is %q of %d made", name, made)
+	}
+
+	if _, err := a.Query(ctx, "VALUES 1"); err != nil {
+		t.Errorf("the connection kept gave %v", err)
+	}
+}

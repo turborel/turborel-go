@@ -59,13 +59,22 @@ func TestReopenAgain(t *testing.T) {
 func reopening(t *testing.T, refused int) (uint16, *atomic.Int32) {
 	t.Helper()
 
+	return reopeningAs(t, sqlstateReopening, refused)
+}
+
+// reopeningAs serves each connection made to a local port: the first
+// refused of them refuse a login with sqlstate, the rest are greeted; it
+// gives the port and the count of connections made.
+func reopeningAs(t *testing.T, sqlstate string, refused int) (uint16, *atomic.Int32) {
+	t.Helper()
+
 	var made atomic.Int32
 
 	scripts := make([]func(f *fake), 0, refused+1)
 	for range refused {
 		scripts = append(scripts, func(f *fake) {
 			made.Add(1)
-			rejected(sqlstateReopening)(f)
+			rejected(sqlstate)(f)
 		})
 	}
 

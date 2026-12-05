@@ -135,9 +135,10 @@ shows its secret in its string.
 | 08004 | The server refused the connection, to be made again: `Settings.Connect` tries the next server. One refused before Hello, as past SERVER.MAX_CONNECTIONS, is read and given though Hello could not be written |
 | 08T01 | SQLCODE -919: the connection refused while the database is held REFUSED, at login or in reply to the next request, given whole; never retried, no next server tried, and `database/sql` given it without `driver.ErrBadConn` |
 | 08007 | SQLCODE -922: a commit in doubt, its outcome unknown; the connection lost, the COMMIT never sent again nor the transaction replayed, and `database/sql` given it without `driver.ErrBadConn`, then and after, so the program decides |
+| TBS01, TBR04 | SQLCODE -917: the connection's database is on a store a newer opener took, TBS01, or its server a member removed from its replica group, TBR04, and serves nothing more, reads included, until it is stopped; the connection is lost, `database/sql` given `driver.ErrBadConn` after, and the settings that made it pass that server for the next host, never connecting to it again on their own, a login refused so too |
 | 08T02 | SQLCODE -919: a login refused while the database is opened again in place, as a replica's node starts, is deposed or takes over; it passes once the database is open, and `Settings.Connect` makes its round of the hosts again within the connect timeout |
 | 08006 | SQLCODE -919: the server could not be reached, the TLS handshake failed, a wait ran out, a reply was malformed or too long, a capability not granted was needed, or the connection was lost before |
-| 08006 | SQLCODE -919, before anything is sent: an offer of more than 32 attributes, or of one whose name is not 1 to 64 bytes or whose value is longer than 1024 |
+| 08001 | SQLCODE -919, before anything is sent: an offer of more than 32 attributes, or of one whose name is not 1 to 64 bytes or whose value is longer than 1024 |
 | TB910 | SQLCODE -910: a TLS target with no TLS configuration, or a target of no kind |
 | 40002 | The commit Terminate made failed, as of a deferred constraint not satisfied |
 

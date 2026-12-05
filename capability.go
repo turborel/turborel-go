@@ -34,6 +34,7 @@ const (
 	CapabilityColumns              = "columns"
 	CapabilityDatabase             = "database"
 	CapabilityRole                 = "role"
+	CapabilityScroll               = "scroll"
 )
 
 // AttributeApplication is the connection attribute that names the
@@ -49,6 +50,7 @@ func Capabilities() []string {
 		CapabilityCompression, CapabilityCommitPosition, CapabilityCopy, CapabilityRowCounts,
 		CapabilityGeneratedValues, CapabilityFetchEnds, CapabilityConditions, CapabilityDeclaredTypes,
 		CapabilityParameterModes, CapabilityDebugger, CapabilityColumns, CapabilityDatabase, CapabilityRole,
+		CapabilityScroll,
 	}
 }
 

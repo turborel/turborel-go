@@ -113,8 +113,9 @@ func TestLoginRefused(t *testing.T) {
 //
 // Verifies: [PROTOCOL Opening a connection] a reply other than Challenge,
 // Ready or Error, a mechanism with no answer, Ready from a server that
-// did not prove itself to a mechanism that asks, and attributes past the
-// bounds, each fail the login.
+// did not prove itself to a mechanism that asks, each fail the login;
+// connection attributes past their bounds are refused with SQLSTATE 08001
+// before anything is sent [PROTOCOL The tail].
 func TestLoginBroken(t *testing.T) {
 	t.Parallel()
 
@@ -146,7 +147,11 @@ func TestLoginBroken(t *testing.T) {
 	}
 
 	_, err = openFake(t, Trust{}, fakeConfig(many), func(*fake) {})
-	assertBroken(t, err, "attributes are more than")
+	assertState(t, err, sqlstateUnableToConnect)
+
+	if err == nil || !strings.Contains(err.Error(), "attributes are more than") {
+		t.Errorf("connection attributes past their bounds gave %v", err)
+	}
 }
 
 // TestLoginContextDone gives up a login whose context is done.

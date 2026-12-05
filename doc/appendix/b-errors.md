@@ -17,9 +17,11 @@ the driver meets them, and the failures it finds itself.
 | 22, 23 | A data exception; a constraint violated | goes on |
 | 24, 26 | A cursor's state; a prepared statement of no such number | goes on |
 | 28 | Credentials refused | lost, as the connection is made |
-| 40 | A transaction rolled back, as a commit that failed | goes on |
+| 25 | An invalid transaction state: 25000, 25001 of SET ROLE in an active transaction, 25006 of a change in a read-only one | goes on, the transaction active as the Error's `Active` says |
+| 40 | A transaction rolled back: 40000, 40001 a serialization failure, 40002 a commit that failed; `database/sql` has no class of its own for them, so a program tells them by the SQLSTATE | goes on, no transaction active, nothing run again |
 | 42 | A syntax error or access rule violation, as a breakpoint in a routine the user holds no DEBUG on | goes on |
-| TB | Turborel's own: TB920, a statement cancelled; TBR01, a replica behind; TBD01, a debugger's action its state does not allow | goes on |
+| TB | Turborel's own: TB920, a statement cancelled; TBR01, a replica behind; TBD01, a debugger's action its state does not allow; TB911, a conflict with another transaction, the statement undone and the transaction going on; TB918, a memory budget, frame, iteration or statement limit spent; TB910, TB912, TB914, TB915 and TB916 as the server sends them: each given whole, never as class 08, and never run again | goes on, the transaction active as the Error's `Active` says |
+| TBS01, TBR04 | SQLCODE -917: a database whose store a newer opener took, TBS01, or a member removed from its replica group, TBR04, either serving nothing more, reads included, until it is stopped | lost: never used again, `database/sql` given ErrBadConn after; the settings that made it pass that server for the next host, a pool's next connection too, and never connect to it again |
 
 ## Failures the driver finds itself
 

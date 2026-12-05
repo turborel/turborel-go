@@ -34,6 +34,9 @@ func DefaultConfig() *Config {
 // Conn is a connection to a server: a session of its. It is used by one
 // goroutine at a time; a Canceller cancels its statement from another.
 type Conn struct {
+	// onGone tells the settings that made the connection its server is
+	// gone, TBS01 or TBR04, so they pass it after.
+	onGone        func(failure *Error)
 	stream        stream
 	r             *bufio.Reader
 	target        *Target
@@ -168,7 +171,9 @@ func logIn(ctx context.Context, s stream, l login) (*Conn, error) {
 	if err := checkAttributes(offer.Attributes); err != nil {
 		_ = s.Close() // The attributes' failure is the one given.
 
-		return nil, err
+		// Settings no connection can be made by: 08001, before anything
+		// is sent.
+		return nil, invalid("the connection attributes are past their bounds: " + err.Message)
 	}
 
 	c := &Conn{

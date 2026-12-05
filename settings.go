@@ -261,6 +261,9 @@ type Settings struct {
 	// connection again skips their derivation; shared by copies of the
 	// settings.
 	KeyCache *KeyCache
+	// gone is the servers found gone, TBS01 or TBR04, never connected to
+	// again; settings made by Resolve have it.
+	gone *goneSet
 }
 
 // String gives the settings, never the password.
@@ -339,7 +342,7 @@ func settingsOf(o Options) (*Settings, error) {
 		return nil, err
 	}
 
-	s := &Settings{Hosts: hosts, User: user, ConnectTimeout: connectWithin, KeyCache: NewKeyCache()}
+	s := &Settings{Hosts: hosts, User: user, ConnectTimeout: connectWithin, KeyCache: NewKeyCache(), gone: newGoneSet()}
 	s.Password, s.HasPassword = o.Get(OptionPassword)
 	s.ApplicationName, _ = o.Get(OptionApplicationName)
 

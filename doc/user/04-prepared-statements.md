@@ -109,3 +109,33 @@ once, each by a number of the program's. With describe granted,
 cursor's columns. A cursor already open of a number fails, as do a fetch
 or close of one not open, and deallocating a statement whose cursor is
 open (SQLSTATE 24000); a statement deallocated is none such (26000).
+
+## Scrollable cursors
+
+A cursor read forward is the default. Granted `scroll`, which connecting
+asks for, `OpenScrollable` opens a query's cursor scrollable, and
+`FetchScrolled` moves it by an `Orientation` before it gives rows:
+`Next()`, `Prior()`, `First()`, `Last()`, `Absolute(j)`, the jth row, counted
+from the last if j is negative, or `Relative(j)`, j rows on or back. The
+row moved to is the first given. A move off either end gives none and
+leaves the cursor there, open until `CloseCursor`. A scrollable cursor
+is read-only. `database/sql` has no scrollable cursor, so a program
+reaches them through the `Conn`.
+
+```go
+all, _ := conn.Prepare(ctx, "SELECT NAME FROM STAFF ORDER BY ID")
+batch, _ := conn.OpenScrollable(ctx, all, 0, nil, 1)
+fmt.Println(batch.Rows, batch.More)
+batch, _ = conn.FetchScrolled(ctx, all, 0, turborel.Last(), 1)
+fmt.Println(batch.Rows, batch.More)
+batch, _ = conn.FetchScrolled(ctx, all, 0, turborel.Prior(), 1)
+fmt.Println(batch.Rows, batch.More)
+batch, _ = conn.FetchScrolled(ctx, all, 0, turborel.Absolute(10), 1)
+fmt.Println(batch.Rows, batch.More)
+fmt.Println(conn.CloseCursor(ctx, all))
+// [[Ada]] true
+// [[Grace]] true
+// [[Ada]] true
+// [] false
+// <nil>
+```

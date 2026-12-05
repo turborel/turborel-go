@@ -129,6 +129,7 @@ type executeRequest struct {
 	ends       bool
 	attributes []Attribute
 	cursor     uint32
+	scroll     bool
 }
 
 func (q executeRequest) encode(w *writer) {
@@ -139,14 +140,19 @@ func (q executeRequest) encode(w *writer) {
 		w.flag(q.ends)
 		w.attributes(tailAttributes, q.attributes)
 		w.number(tailCursor, q.cursor)
+
+		if q.scroll {
+			w.u8(tailScroll)
+		}
 	})
 }
 
 // fetchRequest sends more rows of an open cursor [PROTOCOL Fetch 'F'].
 type fetchRequest struct {
-	statement uint32
-	rows      uint32
-	cursor    uint32
+	statement   uint32
+	rows        uint32
+	cursor      uint32
+	orientation Orientation
 }
 
 func (q fetchRequest) encode(w *writer) {
@@ -154,6 +160,7 @@ func (q fetchRequest) encode(w *writer) {
 		w.u32(q.statement)
 		w.u32(q.rows)
 		w.number(tailCursor, q.cursor)
+		q.orientation.encode(w)
 	})
 }
 

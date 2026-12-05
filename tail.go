@@ -35,6 +35,10 @@ const (
 	tailCalled     byte = 20
 	tailDatabase   byte = 21
 	tailRole       byte = 22
+	// tailScroll opens an Execute's cursor scrollable, a tag alone.
+	tailScroll byte = 23
+	// tailOrientation moves a Fetch's scrollable cursor first.
+	tailOrientation byte = 24
 )
 
 // The bounds of a message's attributes [PROTOCOL The tail].
@@ -47,9 +51,11 @@ const (
 // checkAttributes refuses attributes past the bounds a server takes,
 // before they are sent: a server fails the connection of a message with
 // more than 32, or a name not of 1 to 64 bytes, or a value of more than
-// 1024 [PROTOCOL The tail], so the driver gives the same failure, SQLCODE
-// -919 and SQLSTATE 08006, without sending it.
-func checkAttributes(attributes []Attribute) error {
+// 1024 [PROTOCOL The tail]. Of a request's attributes the driver gives
+// the failure the server would, SQLCODE -919 and SQLSTATE 08006, nothing
+// sent and the connection kept; a connection's are refused with 08001
+// before it opens.
+func checkAttributes(attributes []Attribute) *Error {
 	if len(attributes) > maxAttributes {
 		return broken(fmt.Sprintf("%d attributes are more than the %d taken", len(attributes), maxAttributes))
 	}

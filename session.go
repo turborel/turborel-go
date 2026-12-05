@@ -202,13 +202,23 @@ func (c *Conn) failed(err error) error {
 	var failure *Error
 	if errors.As(err, &failure) && endsConnection(failure) {
 		c.lost = failure
+
+		if isGone(failure) && c.onGone != nil {
+			c.onGone(failure)
+		}
 	}
 
 	return err
 }
 
-// endsConnection says whether failure ends the connection it came on.
+// endsConnection says whether failure ends the connection it came on: a
+// server gone, TBS01 or TBR04, serves the connection nothing more, so it
+// is taken as lost too.
 func endsConnection(failure *Error) bool {
+	if isGone(failure) {
+		return true
+	}
+
 	connecting := failure.SQLCode == sqlcodeConnection && strings.HasPrefix(failure.SQLState, classAuthorization)
 	another := failure.SQLState == sqlstateConnectionNotExist
 

@@ -120,7 +120,7 @@ func TestSampleFramesRead(t *testing.T) {
 		}
 	}
 
-	if len(samples) != 173 || sides["client"] != 52 || sides["server"] != 121 {
+	if len(samples) != 176 || sides["client"] != 55 || sides["server"] != 121 {
 		t.Errorf("%d samples, %v", len(samples), sides)
 	}
 }
@@ -329,6 +329,9 @@ func statementRequests() map[string]request {
 		"execute-cursor": executeRequest{
 			statement: 1, ends: true, attributes: []Attribute{{"a", "b"}}, cursor: 7,
 		},
+		"execute-scroll":     executeRequest{statement: 1, rows: 10, scroll: true},
+		"fetch-prior":        fetchRequest{statement: 1, rows: 1, orientation: Prior()},
+		"fetch-absolute":     fetchRequest{statement: 1, rows: 1, orientation: Absolute(-2)},
 		"fetch":              fetchRequest{statement: 1, rows: 100},
 		"fetch-cursor":       fetchRequest{statement: 1, rows: 1<<32 - 1, cursor: 7},
 		"close":              closeRequest{statement: 1},

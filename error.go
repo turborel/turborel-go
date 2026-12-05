@@ -25,6 +25,16 @@ const (
 	// [PROTOCOL Errors and notices]: never retried or replayed, and no
 	// ErrBadConn given, so database/sql tries it on no other connection.
 	sqlstateCommitInDoubt = "08007"
+	// sqlstateFenced is a statement on a database whose store a newer
+	// opener took: it serves nothing more, reads included, until it is
+	// stopped, so the connection is taken as lost and the server as gone.
+	sqlstateFenced = "TBS01"
+	// sqlstateRemoved is a statement on a member removed from its replica
+	// group: it serves nothing more, reads included, until its server is
+	// stopped, so it is taken as gone as TBS01 is.
+	sqlstateRemoved = "TBR04"
+	// sqlcodeGone is the SQLCODE of TBS01 and TBR04.
+	sqlcodeGone int32 = -917
 	// sqlstateReopening refuses a login while the database is opened again
 	// in place, passing once it is open.
 	sqlstateReopening = "08T02"

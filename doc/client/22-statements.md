@@ -78,6 +78,16 @@ func (c *Conn) OpenCursor(ctx context.Context, st *Statement, values []Value, ro
 func (c *Conn) OpenCursorNumbered(ctx context.Context, st *Statement, cursor uint32, values []Value, rows uint32) (*Batch, error)
 func (c *Conn) Fetch(ctx context.Context, st *Statement, rows uint32) (*Batch, error)
 func (c *Conn) FetchNumbered(ctx context.Context, st *Statement, cursor, rows uint32) (*Batch, error)
+func (c *Conn) OpenScrollable(ctx context.Context, st *Statement, cursor uint32, values []Value, rows uint32) (*Batch, error)
+func (c *Conn) FetchScrolled(ctx context.Context, st *Statement, cursor uint32, orientation Orientation, rows uint32) (*Batch, error)
+type Orientation struct{ /* unexported */ }
+func Next() Orientation
+func Prior() Orientation
+func First() Orientation
+func Last() Orientation
+func Absolute(j int64) Orientation
+func Relative(j int64) Orientation
+func (o Orientation) String() string
 func (c *Conn) CloseCursor(ctx context.Context, st *Statement) error
 func (c *Conn) CloseCursorNumbered(ctx context.Context, st *Statement, cursor uint32) error
 func (c *Conn) Describe(ctx context.Context, st *Statement) (*Statement, error)
@@ -114,6 +124,20 @@ parameters' values as one row of its columns; `OpenCursor` opens its
 cursor and reads at most the rows asked for, `Fetch` more, each `Batch`
 saying whether the cursor has more. A cursor other than 0 needs cursors,
 `Describe` and `DescribeCursor` need describe.
+
+Granted `scroll`, which connecting asks for, `OpenScrollable` opens a
+query's cursor scrollable *(extension)*, Execute's tag 23, and
+`FetchScrolled` moves it by an `Orientation` before it reads rows,
+Fetch's tag 24: `Next()`, `Prior()`, `First()`, `Last()`, `Absolute(j)`, the
+jth row, from the last if j is negative, or `Relative(j)`, j rows on or
+back. The row moved to is the first given, each after it the next, and
+`More` says the move found a row. A move before the first row or after
+the last gives none, `More` false, and the cursor stays there and open,
+past its last row too, until it is closed or the transaction ends. A
+scrollable cursor is read-only. Without `scroll` granted, both refuse
+before anything is sent, but `FetchScrolled` of `Next()`, a plain Fetch.
+`database/sql` has no scrollable cursor, so a program reaches them
+through the `Conn`, `sql.Conn.Raw` giving it.
 
 A `Column` has its name, if it has one, the `Type` its values are read
 by, and whether it is NOT NULL. Its `Declared` is the type it was
@@ -155,11 +179,13 @@ the connection lost.
 | SQLSTATE | When |
 |---|---|
 | 07006 | A string value longer than the longest of its kind, 32767 characters or octets, never cut |
+| 42000 | An orientation other than `Next()` of a cursor not opened scrollable; the cursor left open where it was |
 | 24000 | A cursor already open, or not open; a statement deallocated or replaced while its cursor is open |
 | 26000 | A statement deallocated, or of no such number |
 | 40002 | A commit, of autocommit, that failed |
 | TB920 | SQLCODE -920: the statement was cancelled |
 | 08006 | SQLCODE -919, before anything is sent, the connection kept: query attributes past the bounds a server takes |
+| 08006 | SQLCODE -919, before anything is sent, the connection kept: `OpenScrollable`, or `FetchScrolled` of an orientation other than `Next()`, without `scroll` granted |
 | 08006 | SQLCODE -919: a capability not granted, a reply out of its place or malformed, declared types not one for each column, or a parameter mode of no code or position of 0, among them; or the connection lost |
 | TB916 | SQLCODE -916: a reply holding a value the driver cannot take, the rest of the statement's replies read past, the connection kept; past turborel's limits, -900 (0A000) |
 

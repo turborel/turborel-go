@@ -119,7 +119,7 @@ with no INFORMATION_SCHEMA.REPLICAS taking changes.
 
 | SQLSTATE | When |
 |---|---|
-| 08001 | SQLCODE -919: a setting that cannot be read, as a TLS version not 1.2 or 1.3, or a key exchange list of no group, a name no group has, a group twice, or none crypto/tls offers; a service file unread, malformed, or without the section; no user; no server kept, the message naming each address and why |
+| 08001 | SQLCODE -919: a setting that cannot be read, as an `application_name` longer than 1024 bytes, refused before any connection, a TLS version not 1.2 or 1.3, or a key exchange list of no group, a name no group has, a group twice, or none crypto/tls offers; a service file unread, malformed, or without the section; no user; no server kept, the message naming each address and why |
 | 28000 | SQLCODE -919: channel binding required by a connection that cannot bind; a password over plain TCP; the last server tried refused the user |
 | 08T02 | SQLCODE -919: of one address, the server's database still opened again in place when the rounds the connect timeout allows have ended; `DBConnector` gives it wrapping `driver.ErrBadConn` |
 | 0P000 | The role named is none, or granted neither to the user nor to PUBLIC; no connection is made |
@@ -131,7 +131,9 @@ in place, is made again after a wait, each wait twice the one before and
 at least as long as the round took and 1 ms, while the wait ends within
 `ConnectTimeout` from the first round; with a `ConnectTimeout` of 0, no
 round is made again. A context done ends the waiting with the round's
-failure.
+failure. A server that answers TBS01 or TBR04 is gone: the
+settings pass it for the next host from then on, a pool's next
+connection too, giving its failure where it is the only one.
 
 ## EXAMPLES
 

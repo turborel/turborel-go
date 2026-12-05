@@ -26,12 +26,19 @@ client built to do all that Turborel's own client library,
 turborel-client, does: TCP, Unix sockets and Windows named pipes, TLS
 (1.3 alone by default, with the hybrid X25519MLKEM768 key exchange),
 SCRAM-SHA-256 and SCRAM-SHA-256-PLUS, client certificates from files or
-held in memory, prepared statements and cursors,
+held in memory, prepared statements and cursors, scrollable ones too,
 large objects, bulk copy, by row or by column, import and export, settings from a URI, the
 environment and service and password files, several servers, pipelines
 and pools, a connection closed never committing its open transaction,
 and the routine debugger *(extension)*, which drives the
 routines another connection runs.
+
+Scrollable cursors *(extension)* are in the native API alone:
+`Conn.OpenScrollable` opens a query's cursor scrollable and
+`Conn.FetchScrolled` moves it next, prior, first, last, absolute or
+relative, on a connection a pool gives too. `database/sql` has no form
+for scrolling, so a program of it reaches them through `sql.Conn.Raw`.
+A cursor read forward stays the default.
 
 The driver is built in milestones, M0 to M8.
 [CONFORMANCE.md](CONFORMANCE.md) shows what is done, row by row, and

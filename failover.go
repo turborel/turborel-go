@@ -15,6 +15,7 @@ import (
 	"crypto/x509"
 	"encoding/binary"
 	"errors"
+	"fmt"
 	"net"
 	"slices"
 	"strconv"
@@ -70,6 +71,13 @@ type tried struct {
 // (class 28); or with SQLSTATE 28000 before any connection, for a channel
 // binding required by a mechanism that binds none.
 func (s *Settings) Connect(ctx context.Context) (*Conn, error) {
+	// application_name is a connection attribute's value, refused past
+	// its bounds before any connection.
+	if len(s.ApplicationName) > maxAttributeValue {
+		return nil, invalid(fmt.Sprintf("application_name is %d bytes, past an attribute value's %d",
+			len(s.ApplicationName), maxAttributeValue))
+	}
+
 	began := time.Now()
 
 	var wait time.Duration
@@ -113,26 +121,47 @@ func (s *Settings) round(ctx context.Context) (*Conn, []tried, error) {
 
 	for _, host := range hosts {
 		for _, t := range s.targets(ctx, host, config) {
-			if t.failure != nil {
-				all = append(all, tried{at: t.at, failure: t.failure})
-
-				continue
-			}
-
-			c, err := s.attempt(ctx, host, t.target)
-			if err == nil {
+			c, failure := s.try(ctx, host, t)
+			if c != nil {
 				return c, nil, nil
 			}
 
-			if failure := asError(err); failure.SQLState == sqlstateNotRetried {
+			if failure.SQLState == sqlstateNotRetried {
 				return nil, nil, failure
 			}
 
-			all = append(all, tried{at: t.at, failure: asError(err)})
+			all = append(all, tried{at: t.at, failure: failure})
 		}
 	}
 
 	return nil, all, nil
+}
+
+// try connects to host at t: a connection, or why there is none. A server
+// found gone, TBS01 or TBR04, is passed, its failure given, and never
+// tried again, nor one whose connection said so after.
+func (s *Settings) try(ctx context.Context, host Host, t hostTarget) (*Conn, *Error) {
+	if t.failure != nil {
+		return nil, t.failure
+	}
+
+	if failure, ok := s.gone.of(t.at); ok {
+		return nil, failure
+	}
+
+	c, err := s.attempt(ctx, host, t.target)
+	if err == nil {
+		c.onGone = func(failure *Error) { s.gone.add(t.at, failure) }
+
+		return c, nil
+	}
+
+	failure := asError(err)
+	if isGone(failure) {
+		s.gone.add(t.at, failure)
+	}
+
+	return nil, failure
 }
 
 // asError gives err as the driver's failure.

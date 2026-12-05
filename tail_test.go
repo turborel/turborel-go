@@ -1,7 +1,9 @@
 package turborel
 
 import (
+	"context"
 	"strings"
+	"sync/atomic"
 	"testing"
 )
 
@@ -38,5 +40,26 @@ func TestAttributesBounded(t *testing.T) {
 		}
 
 		assertBroken(t, err, "attribute")
+	}
+}
+
+// TestApplicationNameBounded refuses an application_name past an
+// attribute value's bounds before any connection.
+//
+// Verifies: [CLIENT Where settings come from] application_name, sent as
+// the connection attribute application, longer than an attribute's value
+// may be, 1024 bytes, is refused with SQLSTATE 08001 before any
+// connection is made [PROTOCOL The tail].
+func TestApplicationNameBounded(t *testing.T) {
+	t.Parallel()
+
+	var reached atomic.Bool
+
+	s := localSettings(listen(t, func(*fake) { reached.Store(true) }))
+	s.TLSMode, s.ApplicationName = TLSDisable, strings.Repeat("a", maxAttributeValue+1)
+
+	_, err := s.Connect(context.Background())
+	if assertState(t, err, sqlstateUnableToConnect); reached.Load() {
+		t.Error("a connection was made")
 	}
 }
