@@ -72,8 +72,9 @@ func TestLiveRowsOfLOBMarks(t *testing.T) {
 // INSERT's and an UPDATE's value; a value that fits warns of nothing; a
 // comparison operand is never cut, so a longer string matches no row and
 // warns of nothing, with ORDER BY or without, and the value it would be
-// cut to matches; one longer than the longest string, 32767 characters,
-// is refused with 07006, never cut; a literal too long refused, 22001
+// cut to matches; the longest string, 32767 characters or octets, is
+// taken and matches nothing, and one longer is refused with 07006, never
+// cut; a literal too long refused, 22001
 // [CLIENT Prepared statements].
 func TestLiveMarkCut(t *testing.T) {
 	t.Parallel()
@@ -145,6 +146,40 @@ func comparedUncut(t *testing.T, c *Conn, cut func(sql string, values ...Value) 
 		t.Fatal(err)
 	}
 
+	if got := cut("SELECT K FROM CUT_TEST.V WHERE S = ?", Char(strings.Repeat("a", 32767))); len(got.Rows) != 0 {
+		t.Errorf("the longest string matched %v", got.Rows)
+	}
+
 	_, err = c.Execute(context.Background(), longest, []Value{Char(strings.Repeat("a", 32768))})
+	assertState(t, err, "07006")
+
+	comparedOctets(t, c, cut)
+}
+
+// comparedOctets checks a binary comparison operand is never cut: the
+// longest, 32767 octets, is taken and matches nothing, and one octet more
+// is refused, 07006.
+func comparedOctets(t *testing.T, c *Conn, cut func(sql string, values ...Value) *Outcome) {
+	t.Helper()
+
+	mustRun(t, c, "CREATE TABLE CUT_TEST.B (K INTEGER, B BINARY VARYING(5))")
+	cut("INSERT INTO CUT_TEST.B VALUES (1, ?)", Binary(bytes.Repeat([]byte{1}, 5)))
+
+	const compare = "SELECT K FROM CUT_TEST.B WHERE B = ?"
+
+	if got := cut(compare, Binary(bytes.Repeat([]byte{1}, 32767))); len(got.Rows) != 0 {
+		t.Errorf("the longest binary string matched %v", got.Rows)
+	}
+
+	if got := cut(compare, Binary(bytes.Repeat([]byte{1}, 5))); len(got.Rows) != 1 {
+		t.Errorf("the stored binary string matched %v", got.Rows)
+	}
+
+	past, err := c.Prepare(context.Background(), compare)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = c.Execute(context.Background(), past, []Value{Binary(bytes.Repeat([]byte{1}, 32768))})
 	assertState(t, err, "07006")
 }
