@@ -338,8 +338,8 @@ func TestLiveContextCancels(t *testing.T) {
 //
 // Verifies: [PROTOCOL Errors and notices] a failure that ends the
 // connection is of severity FATAL: a user dropped has its next statement
-// refused, its connection closed (SQLSTATE 28000, SQLCODE -919,
-// turborel#121), and the connection is lost [PROTOCOL Error 'E'].
+// refused, its connection closed (SQLSTATE 28000, SQLCODE -919), and the
+// connection is lost [PROTOCOL Error 'E'].
 func TestLiveFatal(t *testing.T) {
 	t.Parallel()
 

@@ -213,7 +213,7 @@ func (c *Conn) failed(err error) error {
 
 // endsConnection says whether failure ends the connection it came on: one
 // of class 08 but 08003; of class 28 with SQLCODE -919, a login refused
-// or the session's user dropped, 28000 (turborel#121); and a server gone,
+// or the session's user dropped, 28000 [PROTOCOL Error 'E']; and a server gone,
 // TBS01 or TBR04, which serves the connection nothing more. A statement's
 // class 28 has another SQLCODE and leaves the connection, as 28T02 and the
 // 28000 of SET SESSION AUTHORIZATION do (Turborel's RULES.md D3720).
