@@ -119,7 +119,9 @@ func TestDefaultRolePassedOver(t *testing.T) {
 //
 // Verifies: [PROTOCOL Reset 'W'] a Reset refused as the role named is
 // granted no more (SQLSTATE 0P000) fails the connection, as the server
-// closes it; a ChangeUser refused fails it too [PROTOCOL ChangeUser 'U'].
+// closes it; [PROTOCOL ChangeUser 'U'] a ChangeUser refused, whatever the
+// refusal's SQLSTATE, of class 28, 0P000 for a role or any other, fails
+// it too, database/sql given ErrBadConn after.
 func TestRoleRefusedFails(t *testing.T) {
 	t.Parallel()
 
@@ -132,14 +134,19 @@ func TestRoleRefusedFails(t *testing.T) {
 		t.Errorf("a Reset refused for its role gave %v, the connection kept", err)
 	}
 
-	changed := openGranted(t, []string{CapabilityChangeUser}, func(f *fake) {
-		f.expect(kindChangeUser)
-		f.failure(-551, sqlstateRoleRefused)
-	})
+	for _, refusal := range []struct {
+		code  int32
+		state string
+	}{{-551, sqlstateRoleRefused}, {sqlcodeConnection, sqlstateInvalidAuthorization}, {-104, "42000"}} {
+		changed := &sqlConn{conn: openGranted(t, []string{CapabilityChangeUser}, func(f *fake) {
+			f.expect(kindChangeUser)
+			f.failure(refusal.code, refusal.state)
+		})}
 
-	err := changed.ChangeUserAs(context.Background(), "BOB", "CLERK", Trust{})
-	if assertState(t, err, sqlstateRoleRefused); !changed.IsLost() {
-		t.Error("a ChangeUser refused kept the connection")
+		err := changed.conn.ChangeUserAs(context.Background(), "BOB", "CLERK", Trust{})
+		if assertState(t, err, refusal.state); !changed.conn.IsLost() || !errors.Is(changed.usable(), driver.ErrBadConn) {
+			t.Errorf("a ChangeUser refused with %s kept the connection", refusal.state)
+		}
 	}
 }
 

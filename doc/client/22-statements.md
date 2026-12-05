@@ -171,8 +171,9 @@ with row-counts, `CommitPosition` with commit-position, `Conditions` with
 conditions, which `TakeConditions` takes. `Reset` and `ChangeUser` need reset and change-user. A session begins
 with its user's default role, then the role Hello named; `Reset` sets
 that role again, and `ChangeUser` begins with the new user's default
-role, `ChangeUserAs` naming a role for it. A refused `ChangeUser`, or a
-`Reset` refused as its role is granted no more (0P000), fails the
+role, `ChangeUserAs` naming a role for it. A `ChangeUser` refused,
+whatever its SQLSTATE, of class 28, 0P000 for the role or any other, or
+a `Reset` refused as its role is granted no more (0P000), fails the
 connection.
 
 Each call takes a context; one done while its statement runs cancels it

@@ -467,7 +467,7 @@ they follow Turborel's RULES.md D89 and `src/json/binary.rs`.
 |---|---|---|---|
 | P-CHUSER-1 | ChangeUser: user, mechanism, initial bytes, then the same Challenge and Answer steps as Hello's | `[PROTOCOL ChangeUser 'U']` | done |
 | P-CHUSER-2 | Accepted: the session renewed as by Reset, under a new cancel key; the Notice and Statuses, then Ready with the same capabilities | `[PROTOCOL ChangeUser 'U']` | done |
-| P-CHUSER-3 | Refused: the connection fails | `[PROTOCOL ChangeUser 'U']` | done |
+| P-CHUSER-3 | "Refused, it fails the connection." Whatever the refusal's SQLSTATE, of class 28, 0P000 for a role or any other, the driver takes the connection as lost after it | `[PROTOCOL ChangeUser 'U']` | done |
 | P-CHUSER-4 | The new session begins with the new user's default role, not the role Hello named; with `role`, tag 22 names a role for it, refused with 0P000 as Hello's is, which fails the connection; a Reset after sets that role | `[PROTOCOL ChangeUser 'U']` | done |
 
 ### CopyIn 'I'
