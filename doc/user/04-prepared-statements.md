@@ -110,9 +110,8 @@ cursor's columns. A cursor already open of a number fails, as do a fetch
 or close of one not open, and deallocating a statement whose cursor is
 open (SQLSTATE 24000); a statement deallocated is none such (26000).
 A cursor ends with its transaction: one left open at COMMIT or ROLLBACK
-is closed by the driver before its statement runs again, so the
-statement runs as it did, and a fetch of the ended cursor is refused
-(24000).
+is closed by the server, so its statement runs again with no Close, and
+a fetch or close of the ended cursor is refused (24000).
 
 ## Scrollable cursors
 

@@ -92,10 +92,6 @@ func (c *Conn) OpenScrollable(
 		return nil, err
 	}
 
-	if err := c.closeEnded(ctx, st.number, cursor, false); err != nil {
-		return nil, err
-	}
-
 	defer c.during(ctx)()
 
 	req := executeRequest{
@@ -106,12 +102,7 @@ func (c *Conn) OpenScrollable(
 		return nil, withCause(err, ctx.Err())
 	}
 
-	b, err := c.batch(ctx)
-	if err == nil {
-		c.cursorOpened(cursorKey{st.number, cursor}, true, true)
-	}
-
-	return b, err
+	return c.batch(ctx)
 }
 
 // FetchScrolled moves st's scrollable cursor of the program's number by
@@ -129,10 +120,6 @@ func (c *Conn) FetchScrolled(
 	}
 
 	if err := c.needsCursor(cursor); err != nil {
-		return nil, err
-	}
-
-	if err := c.closeEnded(ctx, st.number, cursor, false); err != nil {
 		return nil, err
 	}
 

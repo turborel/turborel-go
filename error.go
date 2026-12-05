@@ -35,9 +35,6 @@ const (
 	sqlstateRemoved = "TBR04"
 	// sqlcodeGone is the SQLCODE of TBS01 and TBR04.
 	sqlcodeGone int32 = -917
-	// sqlstateInvalidCursorState is a cursor open, or not open, as a
-	// request needs it otherwise.
-	sqlstateInvalidCursorState = "24000"
 	// sqlstateOtherRanges is a statement on a cluster node whose
 	// certificate binds it to other ranges: the session kept.
 	sqlstateOtherRanges = "28T02"

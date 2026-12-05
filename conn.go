@@ -54,8 +54,6 @@ type Conn struct {
 	compressFrom  int
 	compressing   bool
 	active        bool
-	// cursors are those it opened and has not seen end (turborel#119).
-	cursors       map[cursorKey]openCursor
 	autocommit    bool
 	last          *Completion
 	position      *uint64

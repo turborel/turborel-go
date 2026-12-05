@@ -96,10 +96,6 @@ func (c *Conn) prepared() (*Statement, error) {
 // rows, or another statement's completion; under autocommit its own
 // transaction.
 func (c *Conn) Execute(ctx context.Context, st *Statement, values []Value) (*Outcome, error) {
-	if err := c.closeEnded(ctx, st.number, 0, false); err != nil {
-		return nil, err
-	}
-
 	defer c.during(ctx)()
 
 	req := executeRequest{statement: st.number, values: values, ends: c.autocommit, attributes: c.requestAttributes()}
@@ -137,10 +133,6 @@ func (c *Conn) OpenCursorNumbered(
 		return nil, err
 	}
 
-	if err := c.closeEnded(ctx, st.number, cursor, false); err != nil {
-		return nil, err
-	}
-
 	defer c.during(ctx)()
 
 	ends := c.autocommit && c.granted[CapabilityFetchEnds]
@@ -157,8 +149,6 @@ func (c *Conn) OpenCursorNumbered(
 		return nil, withCause(err, ctx.Err())
 	}
 
-	c.cursorOpened(cursorKey{st.number, cursor}, false, more)
-
 	return &Batch{Rows: fetched, More: more}, nil
 }
 
@@ -173,10 +163,6 @@ func (c *Conn) FetchNumbered(ctx context.Context, st *Statement, cursor, rows ui
 		return nil, err
 	}
 
-	if err := c.closeEnded(ctx, st.number, cursor, false); err != nil {
-		return nil, err
-	}
-
 	defer c.during(ctx)()
 
 	if err := c.send(fetchRequest{statement: st.number, rows: rows, cursor: cursor}); err != nil {
@@ -187,8 +173,6 @@ func (c *Conn) FetchNumbered(ctx context.Context, st *Statement, cursor, rows ui
 	if err != nil {
 		return nil, withCause(err, ctx.Err())
 	}
-
-	c.cursorFetched(cursorKey{st.number, cursor}, more)
 
 	return &Batch{Rows: fetched, More: more}, nil
 }
@@ -203,8 +187,6 @@ func (c *Conn) CloseCursorNumbered(ctx context.Context, st *Statement, cursor ui
 	if err := c.needsCursor(cursor); err != nil {
 		return err
 	}
-
-	delete(c.cursors, cursorKey{st.number, cursor})
 
 	return c.completed(ctx, closeRequest{statement: st.number, cursor: cursor})
 }
@@ -260,10 +242,6 @@ func (c *Conn) DescribeCursor(ctx context.Context, st *Statement, cursor uint32)
 
 // Deallocate destroys st; it is of no use after.
 func (c *Conn) Deallocate(ctx context.Context, st *Statement) error {
-	if err := c.closeEnded(ctx, st.number, 0, true); err != nil {
-		return err
-	}
-
 	return c.completed(ctx, deallocateRequest{statement: st.number})
 }
 

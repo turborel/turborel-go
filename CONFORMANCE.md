@@ -57,10 +57,10 @@ The same in every driver; the status of each row is in its table.
 
 | Part | Rows |
 |---|---|
-| The protocol | 315 |
+| The protocol | 316 |
 | The client library | 111 |
 | Settings, pipelines and pools | 94 |
-| All but the standard API | 520 |
+| All but the standard API | 521 |
 
 ---
 
@@ -393,6 +393,7 @@ they follow Turborel's RULES.md D89 and `src/json/binary.rs`.
 | P-EXEC-3 | `ends` as a Query's; a cursor left open keeps the transaction, ended with it under `fetch-ends` | `[PROTOCOL Execute 'E']` | done |
 | P-EXEC-4 | Cursor 0 unless tag 3 names another, with `cursors`; one already open fails (SQLSTATE 24000) | `[PROTOCOL Execute 'E']` | done |
 | P-EXEC-5 | A CALL with a `?` for an OUT or INOUT parameter first sends one Rows reply of one row, of the columns Prepared gave, each such parameter's value once the procedure ran | `[PROTOCOL Execute 'E']` | done |
+| P-EXEC-6 | "A transaction's end closes every cursor opened in it, scrollable or not, whatever ends it. That is COMMIT, ROLLBACK, a request that ends it, an autocommit's end or a cursor's with `fetch-ends`. The protocol has no cursor held past a commit. A Fetch of a cursor so closed fails (SQLSTATE 24000), saying the cursor was closed when its transaction ended, and a Close of it fails as of a cursor not open. An Execute of its statement opens the cursor anew, with no Close before it." (Turborel's RULES.md D3680) | `[PROTOCOL Execute 'E']` | done |
 | P-SCROLL-1 | With `scroll`, Execute's tag 23 opens a query's cursor scrollable: read-only, its first rows sent as any cursor's, open past its last row until Close or the transaction's end; tag 23 of a statement not a query left aside; with `fetch-ends`, an Execute that ends the transaction ends it at the cursor's Close alone | `[PROTOCOL Execute 'E']` | done |
 
 ### Fetch 'F'

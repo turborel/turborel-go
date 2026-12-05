@@ -98,7 +98,6 @@ func (c *Conn) Reset(ctx context.Context) error {
 	}
 
 	err := c.completed(ctx, resetRequest{})
-	clear(c.cursors) // Reset closes every cursor.
 	if failure, ok := errors.AsType[*Error](err); ok && failure.SQLState == sqlstateRoleRefused {
 		return c.loseBy(failure)
 	}

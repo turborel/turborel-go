@@ -125,12 +125,12 @@ cursor and reads at most the rows asked for, `Fetch` more, each `Batch`
 saying whether the cursor has more. A cursor other than 0 needs cursors,
 `Describe` and `DescribeCursor` need describe.
 
-A cursor ends with its transaction. The server still holds one left
-open at COMMIT or ROLLBACK, and would refuse its statement's next
-Execute, 24000, until it is closed (turborel#119), so the driver closes
-such a cursor, forward or scrollable, before its statement is executed,
-opened, fetched, run in a pipeline or deallocated again. A fetch of it
-is then refused, 24000, as of any cursor not open.
+A transaction's end closes every cursor opened in it, forward or
+scrollable, whatever ends it: COMMIT, ROLLBACK, a request that ends it,
+an autocommit's end or a cursor's with fetch-ends. An Execute of its
+statement opens the cursor anew, with no Close before it; a `Fetch` or
+`FetchScrolled` of it fails, 24000, and so does `CloseCursor`, given as
+it came.
 
 Granted `scroll`, which connecting asks for, `OpenScrollable` opens a
 query's cursor scrollable *(extension)*, Execute's tag 23, and

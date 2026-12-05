@@ -9,12 +9,12 @@ import (
 // TestLiveCursorEndsWithTransaction executes a statement again after the
 // transaction its cursor was open in ended.
 //
-// Verifies: [PROTOCOL Execute 'E'] a cursor ends with its transaction: a
-// forward or a scrollable cursor left open at COMMIT or ROLLBACK is
-// closed by the driver before its statement is executed, opened or
-// fetched again, as the server still holds it (turborel#119), so the
-// statement runs again, through database/sql's Tx too, and a fetch of the
-// ended cursor is refused, 24000 [CLIENT Prepared statements].
+// Verifies: [PROTOCOL Execute 'E'] a transaction's end closes every
+// cursor opened in it, forward or scrollable, whether COMMIT or ROLLBACK
+// ends it (Turborel's RULES.md D3680): an Execute of its statement opens
+// it anew, with no Close before it, through database/sql's Tx too; a
+// Fetch of the cursor so closed fails, 24000, and so does a Close of it,
+// given to the program as it came [CLIENT Prepared statements].
 func TestLiveCursorEndsWithTransaction(t *testing.T) {
 	t.Parallel()
 
@@ -60,7 +60,8 @@ func TestLiveCursorEndsWithTransaction(t *testing.T) {
 	mustRun(t, c, "COMMIT")
 
 	_, err = c.Fetch(ctx, st, 1)
-	assertState(t, err, sqlstateInvalidCursorState)
+	assertState(t, err, "24000")
+	assertState(t, c.CloseCursor(ctx, st), "24000")
 
 	assertTxRowsEnd(t)
 }
