@@ -125,6 +125,14 @@ cursor and reads at most the rows asked for, `Fetch` more, each `Batch`
 saying whether the cursor has more. A cursor other than 0 needs cursors,
 `Describe` and `DescribeCursor` need describe.
 
+The server holds at most SERVER.MAX_STATEMENTS prepared statements of a
+connection, 1024 by default, and refuses the next, TB918. `Deallocate`
+releases a statement. One the program drops unreachable without it is
+released too: the garbage collector's cleanup notes it, and the
+connection deallocates it before its next `Prepare`, its refusal, as of
+a cursor still open, left the server's. A pool's reset releases every
+statement a borrower left, noted or not.
+
 A transaction's end closes every cursor opened in it, forward or
 scrollable, whatever ends it: COMMIT, ROLLBACK, a request that ends it,
 an autocommit's end or a cursor's with fetch-ends. An Execute of its

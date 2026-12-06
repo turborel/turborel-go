@@ -17,6 +17,7 @@ type Statement struct {
 	inputs  []Parameter
 	columns []Column
 	called  *called
+	held    *heldStatement
 }
 
 // Parameters gives each `?`, in the order written: its type, and, of a
@@ -61,6 +62,10 @@ type Batch struct {
 // Prepare prepares sql, its dynamic parameters written `?`, under the
 // connection's next number.
 func (c *Conn) Prepare(ctx context.Context, sql string) (*Statement, error) {
+	if err := c.releaseDropped(ctx); err != nil {
+		return nil, err
+	}
+
 	number := c.nextStatement
 	c.nextStatement++
 
@@ -71,8 +76,13 @@ func (c *Conn) Prepare(ctx context.Context, sql string) (*Statement, error) {
 	}
 
 	st, err := c.prepared()
+	if err != nil {
+		return nil, withCause(err, ctx.Err())
+	}
 
-	return st, withCause(err, ctx.Err())
+	c.hold(st)
+
+	return st, nil
 }
 
 // prepared reads Prepared.
@@ -204,8 +214,13 @@ func (c *Conn) Describe(ctx context.Context, st *Statement) (*Statement, error) 
 	}
 
 	described, err := c.prepared()
+	if err != nil {
+		return nil, withCause(err, ctx.Err())
+	}
 
-	return described, withCause(err, ctx.Err())
+	described.held = st.held
+
+	return described, nil
 }
 
 // DescribeCursor gives the columns of st's open cursor of the program's
@@ -242,6 +257,10 @@ func (c *Conn) DescribeCursor(ctx context.Context, st *Statement, cursor uint32)
 
 // Deallocate destroys st; it is of no use after.
 func (c *Conn) Deallocate(ctx context.Context, st *Statement) error {
+	if st.held != nil {
+		st.held.freed.Store(true)
+	}
+
 	return c.completed(ctx, deallocateRequest{statement: st.number})
 }
 

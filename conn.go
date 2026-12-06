@@ -59,6 +59,10 @@ type Conn struct {
 	position      *uint64
 	attributes    []Attribute
 	nextStatement uint32
+	// epoch counts the numberings of statements, begun anew by a pool's
+	// reset; drops are the statements the program let go of.
+	epoch uint64
+	drops *dropQueue
 	// answeredByOne says the request under way is answered by one reply,
 	// after any Notice and Status, so a value the driver cannot take reads
 	// nothing past it.

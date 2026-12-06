@@ -361,7 +361,7 @@ func resetNow(ctx context.Context, c *Conn, more []string) error {
 		}
 
 		// Every statement it prepared went with the session it had.
-		c.nextStatement = 0
+		c.renumbered()
 
 		for _, sql := range more {
 			if _, err := c.Query(ctx, sql); err != nil {
@@ -409,7 +409,7 @@ func resetByStatements(ctx context.Context, c *Conn, more []string) error {
 		}
 	}
 
-	c.nextStatement = 0
+	c.renumbered()
 
 	return nil
 }

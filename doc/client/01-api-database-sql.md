@@ -57,6 +57,9 @@ A connection is a `driver.Conn` that is also a `ConnBeginTx`,
   statement. EXPLAIN with arguments is refused, 42000, as no Prepare
   takes it.
 - A statement prepared is a `StmtExecContext` and `StmtQueryContext`.
+  `Stmt.Close` deallocates it on the server, which holds at most
+  SERVER.MAX_STATEMENTS of a connection, 1024 by default; `database/sql`
+  closes a `Stmt` of a Tx as the Tx ends.
 - `Ping` sends Ping where granted, else ROLLBACK. `ResetSession` and
   `IsValid` refuse a connection lost.
 - Parameters are each a `?`; a named argument is refused.
