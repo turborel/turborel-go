@@ -6,8 +6,8 @@ package turborel
 // by Deallocate, which database/sql's Stmt.Close, and the Rows and Exec
 // of a query with arguments, call. One the program drops unreachable
 // without Deallocate is released too: the garbage collector's cleanup
-// notes its number, and the connection deallocates it before it prepares
-// another, so ordinary use never reaches the server's limit.
+// notes its number, and the connection deallocates it before its next
+// request, so ordinary use never reaches the server's limit.
 
 import (
 	"context"

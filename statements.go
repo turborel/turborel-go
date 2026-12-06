@@ -64,6 +64,10 @@ func (c *Conn) Warning() (string, bool) {
 // Query runs sql, a direct SQL statement: a query's columns and rows, or
 // another statement's completion; under autocommit, its own transaction.
 func (c *Conn) Query(ctx context.Context, sql string) (*Outcome, error) {
+	if err := c.releaseDropped(ctx); err != nil {
+		return nil, err
+	}
+
 	defer c.during(ctx)()
 
 	if err := c.send(queryRequest{sql: sql, ends: c.autocommit, attributes: c.requestAttributes()}); err != nil {
@@ -78,6 +82,10 @@ func (c *Conn) Query(ctx context.Context, sql string) (*Outcome, error) {
 // QueryInto runs sql as Query does, a query's columns and rows given to
 // sink as they come, so no more than a batch is held.
 func (c *Conn) QueryInto(ctx context.Context, sql string, sink Sink) (*Streamed, error) {
+	if err := c.releaseDropped(ctx); err != nil {
+		return nil, err
+	}
+
 	defer c.during(ctx)()
 
 	if err := c.send(queryRequest{sql: sql, ends: c.autocommit, attributes: c.requestAttributes()}); err != nil {

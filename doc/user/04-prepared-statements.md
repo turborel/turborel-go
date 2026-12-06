@@ -9,8 +9,8 @@ A prepared statement stays valid across transactions, until `Deallocate`
 lets it go. The server holds at most SERVER.MAX_STATEMENTS of a
 connection, 1024 by default, so a statement is let go of when done
 with: by `Deallocate`, or by dropping it, as the connection deallocates
-a statement the garbage collector found unreachable before it prepares
-another.
+a statement the garbage collector found unreachable before its next
+request.
 
 ```go
 byID, _ := conn.Prepare(ctx, "SELECT NAME FROM STAFF WHERE ID = ?")

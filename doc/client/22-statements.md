@@ -129,7 +129,7 @@ The server holds at most SERVER.MAX_STATEMENTS prepared statements of a
 connection, 1024 by default, and refuses the next, TB918. `Deallocate`
 releases a statement. One the program drops unreachable without it is
 released too: the garbage collector's cleanup notes it, and the
-connection deallocates it before its next `Prepare`, its refusal, as of
+connection deallocates it before its next request, its refusal, as of
 a cursor still open, left the server's. A pool's reset releases every
 statement a borrower left, noted or not.
 

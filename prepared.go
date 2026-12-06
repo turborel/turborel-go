@@ -106,6 +106,10 @@ func (c *Conn) prepared() (*Statement, error) {
 // rows, or another statement's completion; under autocommit its own
 // transaction.
 func (c *Conn) Execute(ctx context.Context, st *Statement, values []Value) (*Outcome, error) {
+	if err := c.releaseDropped(ctx); err != nil {
+		return nil, err
+	}
+
 	defer c.during(ctx)()
 
 	req := executeRequest{statement: st.number, values: values, ends: c.autocommit, attributes: c.requestAttributes()}
@@ -143,6 +147,10 @@ func (c *Conn) OpenCursorNumbered(
 		return nil, err
 	}
 
+	if err := c.releaseDropped(ctx); err != nil {
+		return nil, err
+	}
+
 	defer c.during(ctx)()
 
 	ends := c.autocommit && c.granted[CapabilityFetchEnds]
@@ -170,6 +178,10 @@ func (c *Conn) Fetch(ctx context.Context, st *Statement, rows uint32) (*Batch, e
 // FetchNumbered gives more rows of st's cursor of the program's number.
 func (c *Conn) FetchNumbered(ctx context.Context, st *Statement, cursor, rows uint32) (*Batch, error) {
 	if err := c.needsCursor(cursor); err != nil {
+		return nil, err
+	}
+
+	if err := c.releaseDropped(ctx); err != nil {
 		return nil, err
 	}
 
@@ -207,6 +219,10 @@ func (c *Conn) Describe(ctx context.Context, st *Statement) (*Statement, error) 
 		return nil, err
 	}
 
+	if err := c.releaseDropped(ctx); err != nil {
+		return nil, err
+	}
+
 	defer c.during(ctx)()
 
 	if err := c.send(describeRequest{statement: st.number}); err != nil {
@@ -227,6 +243,10 @@ func (c *Conn) Describe(ctx context.Context, st *Statement) (*Statement, error) 
 // number; it needs describe.
 func (c *Conn) DescribeCursor(ctx context.Context, st *Statement, cursor uint32) ([]Column, error) {
 	if err := c.needs(CapabilityDescribe); err != nil {
+		return nil, err
+	}
+
+	if err := c.releaseDropped(ctx); err != nil {
 		return nil, err
 	}
 

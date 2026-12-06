@@ -18,7 +18,7 @@ const liveStatements = 3000
 // prepared and closed per request, an Exec and a Query with arguments,
 // their Rows closed, each release their server statement; natively, a
 // statement deallocated, and one dropped unreachable without Deallocate,
-// which the connection deallocates before its next Prepare: so 3000 of
+// which the connection deallocates before its next request: so 3000 of
 // each on one connection never meet TB918, SERVER.MAX_STATEMENTS.
 func TestLiveStatementsReleased(t *testing.T) {
 	t.Parallel()

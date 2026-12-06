@@ -29,8 +29,8 @@ func waitDropped(c *Conn, n int) bool {
 }
 
 // releaseScript serves TestDroppedStatementReleased: three Prepares; the
-// third's Deallocate; the first's, dropped, before a fourth Prepare; and
-// a fifth Prepare with no Deallocate before it.
+// third's Deallocate; the first's, dropped, before a Query; and a fourth
+// Prepare with no Deallocate before it.
 func releaseScript(t *testing.T) func(f *fake) {
 	t.Helper()
 
@@ -48,8 +48,8 @@ func releaseScript(t *testing.T) func(f *fake) {
 		}
 
 		f.complete("00000", false)
-		f.expect(kindPrepare)
-		f.prepared()
+		f.expect(kindQuery)
+		f.complete("00000", false)
 		f.expect(kindPrepare)
 		f.prepared()
 	}
@@ -60,7 +60,7 @@ func releaseScript(t *testing.T) func(f *fake) {
 //
 // Verifies: [CLIENT Prepared statements] a statement dropped unreachable
 // without Deallocate is released: the garbage collector's cleanup notes
-// it, and the connection deallocates it before its next Prepare, so a
+// it, and the connection deallocates it before its next request, so a
 // program never reaches SERVER.MAX_STATEMENTS by ordinary use; one
 // deallocated is not deallocated again, nor one of a numbering a pool's
 // reset ended.
@@ -94,7 +94,7 @@ func TestDroppedStatementReleased(t *testing.T) {
 		t.Fatal("the statements dropped were not noted")
 	}
 
-	if _, err := c.Prepare(ctx, "SELECT N FROM T"); err != nil {
+	if _, err := c.Query(ctx, "VALUES 1"); err != nil {
 		t.Fatal(err)
 	}
 

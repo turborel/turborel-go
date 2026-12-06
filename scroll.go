@@ -92,6 +92,10 @@ func (c *Conn) OpenScrollable(
 		return nil, err
 	}
 
+	if err := c.releaseDropped(ctx); err != nil {
+		return nil, err
+	}
+
 	defer c.during(ctx)()
 
 	req := executeRequest{
@@ -120,6 +124,10 @@ func (c *Conn) FetchScrolled(
 	}
 
 	if err := c.needsCursor(cursor); err != nil {
+		return nil, err
+	}
+
+	if err := c.releaseDropped(ctx); err != nil {
 		return nil, err
 	}
 

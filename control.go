@@ -176,6 +176,10 @@ func (c *Conn) QueryMany(ctx context.Context, sql string) (*Ran, error) {
 		return nil, err
 	}
 
+	if err := c.releaseDropped(ctx); err != nil {
+		return nil, err
+	}
+
 	defer c.during(ctx)()
 
 	req := queryRequest{sql: sql, ends: c.autocommit, attributes: c.requestAttributes(), multi: true}

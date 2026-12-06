@@ -129,6 +129,10 @@ func (p *Pipeline) Run(ctx context.Context) ([]Piped, error) {
 		sent = guarded(sent)
 	}
 
+	if err := c.releaseDropped(ctx); err != nil {
+		return nil, err
+	}
+
 	defer c.during(ctx)()
 
 	c.leaveCopy(queryRequest{})
