@@ -96,6 +96,17 @@ STORAGE.MAX_BYTES, passes to the next host too, and is no reason to make
 the round again, as that wait lasts until an operator raises the limit
 or frees files.
 
+Every connection asks for the capability `range`. Settings that name a
+`range`, a whole number from 1, or TURBOREL_RANGE, send it as the
+connection opens, as the range of a cluster the connection is for. A
+node of the cluster that does not write that range refuses with 08T03
+and the address of the node that does, which is connected to at once,
+as far as three times in a row, before the next host; a server that is
+no node of a cluster refuses it with 08004. A node whose range keeps
+bounds refuses a connection that did not ask for `range` with 08T04,
+which is passed for the next host and not tried again in a later round
+(Turborel's RULES.md D3610, D3619).
+
 ```go
 options.Set(turborel.OptionTarget, "read-only")
 settings, _ = turborel.Resolve(options)

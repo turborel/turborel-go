@@ -36,6 +36,7 @@ func DefaultOffer() Offer
 func NoOffer() Offer
 func (o Offer) Compressed() Offer
 func (o Offer) WithAttribute(name, value string) Offer
+func (o Offer) WithRange(r uint64) Offer
 
 type Mechanism interface {
 	Name() string
@@ -80,7 +81,10 @@ and is then a session of the server's: Hello, the mechanism's exchange,
 then Ready, which names the session's authorization identifier, the
 capabilities granted and the server's product. A Notice before Ready, as
 01T03 of the user's default role passed over, is kept as any notice is. `Connect` and
-`ConnectLocal` make one as `DefaultConfig` says; `ConnectTo` takes a
+`ConnectLocal` make one as `DefaultConfig` says, whose `DefaultOffer`
+asks for every capability but compression, `range` among them, and
+`WithRange` names the range of a cluster a connection is for, as the
+attribute `range` *(extension)*; `ConnectTo` takes a
 `Config` of its own, and `Open` a stream the program made, whose privacy
 and binding the program answers for.
 
@@ -143,6 +147,8 @@ shows its secret in its string.
 | 53100 | A login refused while the database waits for room under its STORAGE.MAX_BYTES: `Settings.Connect` passes to the next host, and makes no round of the hosts again for it, as the wait lasts until an operator raises the limit or frees files; a statement's 53100 keeps the connection |
 | 28T02 | SQLCODE -104: a statement on a compute node whose certificate binds it to other ranges; given whole, never retried, the connection kept, as a statement's class 28 of an SQLCODE other than -919 keeps it (Turborel's RULES.md D3720) |
 | TBS01, TBR04 | SQLCODE -917: the connection's database is on a store a newer opener took, TBS01, or its server a member removed from its replica group, TBR04, and serves nothing more, reads included, until it is stopped; the connection is lost, `database/sql` given `driver.ErrBadConn` after, and the settings that made it pass that server for the next host, never connecting to it again on their own, a login refused so too |
+| 08T03 | SQLCODE -919: the node of a cluster that took the connection does not write the range it names; its detail is the host and port of the node that does, which `Settings.Connect` connects to next, at once, as far as three times in a row *(extension)* |
+| 08T04 | SQLCODE -919: the range of a cluster that took the connection keeps bounds, and the Hello did not ask for `range`, as `NoOffer` does not; passed for the next host and not tried again in a later round *(extension)* |
 | 08T02 | SQLCODE -919: a login refused while the database is opened again in place, as a replica's node starts, is deposed or takes over; it passes once the database is open, and `Settings.Connect` makes its round of the hosts again within the connect timeout |
 | 08006 | SQLCODE -919: the server could not be reached, the TLS handshake failed, a wait ran out, a reply was malformed or too long, a capability not granted was needed, or the connection was lost before |
 | 08001 | SQLCODE -919, before anything is sent: an offer of more than 32 attributes, or of one whose name is not 1 to 64 bytes or whose value is longer than 1024 |

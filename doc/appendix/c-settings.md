@@ -3,7 +3,7 @@
 [Contents](README.md)
 
 Each setting has one name in the program's `Options`, a connection URI's
-query and the service file; thirteen are read from the environment too. A
+query and the service file; fourteen are read from the environment too. A
 setting none of the layers gives takes its default. `Option` constants
 name each, as `OptionTLSMode`.
 
@@ -30,6 +30,7 @@ name each, as `OptionTLSMode`.
 | `database` | TURBOREL_DATABASE | The database, of those the server serves, an identifier *(extension)*; a URI's path names it too | none, the server's default |
 | `tls_least_version` | | `1.2` or `1.3`, the least version of TLS taken | `1.3` |
 | `tls_key_exchange` | | The key exchange groups offered, by commas, in order, as SERVER.TLS_KEY_EXCHANGE names them in any case; crypto/tls offers X25519MLKEM768, X25519, SECP256R1 and SECP384R1, and leaves the others out | `X25519MLKEM768,X25519,SECP256R1,SECP384R1` |
+| `range` | TURBOREL_RANGE | The range of a cluster the connection is for, a whole number from 1, sent as Hello's attribute `range`; a node that does not write it sends the connection on, and a server that is no node of a cluster refuses it, 08004 *(extension)* | none |
 | `role` | TURBOREL_ROLE | The role the session sets as it signs in, as SET ROLE of it would *(extension)* | none, the user's default role |
 
 A word, a number or a path that cannot be read is refused with SQLCODE

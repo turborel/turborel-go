@@ -5,7 +5,10 @@ package turborel
 // connection's attributes. The server grants those it has; a request or
 // tail field of a capability not granted is never sent.
 
-import "slices"
+import (
+	"slices"
+	"strconv"
+)
 
 // The capabilities, in the order of the protocol's table, the order the
 // server grants them in.
@@ -35,6 +38,7 @@ const (
 	CapabilityDatabase             = "database"
 	CapabilityRole                 = "role"
 	CapabilityScroll               = "scroll"
+	CapabilityRange                = "range"
 )
 
 // AttributeApplication is the connection attribute that names the
@@ -50,7 +54,7 @@ func Capabilities() []string {
 		CapabilityCompression, CapabilityCommitPosition, CapabilityCopy, CapabilityRowCounts,
 		CapabilityGeneratedValues, CapabilityFetchEnds, CapabilityConditions, CapabilityDeclaredTypes,
 		CapabilityParameterModes, CapabilityDebugger, CapabilityColumns, CapabilityDatabase, CapabilityRole,
-		CapabilityScroll,
+		CapabilityScroll, CapabilityRange,
 	}
 }
 
@@ -100,6 +104,26 @@ func (o Offer) WithAttribute(name, value string) Offer {
 	o.Attributes = append(slices.Clone(o.Attributes), Attribute{Name: name, Value: value})
 
 	return o
+}
+
+// AttributeRange is the connection attribute that names the range of a
+// cluster a connection is for, with range asked *(extension)*.
+const AttributeRange = "range"
+
+// WithRange is the offer asking for range and naming the range of a
+// cluster the connection is for, as the attribute range, in place of any
+// attribute of that name: a node that does not write it sends the
+// connection on, 08T03, and a server that is no node of a cluster refuses
+// it, 08004 (Turborel's RULES.md D3610).
+func (o Offer) WithRange(r uint64) Offer {
+	if !slices.Contains(o.Capabilities, CapabilityRange) {
+		o.Capabilities = append(slices.Clone(o.Capabilities), CapabilityRange)
+	}
+
+	named := func(a Attribute) bool { return a.Name == AttributeRange }
+	o.Attributes = slices.DeleteFunc(slices.Clone(o.Attributes), named)
+
+	return o.WithAttribute(AttributeRange, strconv.FormatUint(r, decimalRadix))
 }
 
 // granted is the set of capabilities a server granted.

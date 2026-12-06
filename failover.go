@@ -79,13 +79,16 @@ func (s *Settings) Connect(ctx context.Context) (*Conn, error) {
 	}
 
 	began := time.Now()
+	// The hosts that refused as one not to be made again in a later round
+	// of this connect, 08T04.
+	refused := newGoneSet()
 
 	var wait time.Duration
 
 	for {
 		round := time.Now()
 
-		c, all, err := s.round(ctx)
+		c, all, err := s.round(ctx, refused)
 		if c != nil || err != nil {
 			return c, err
 		}
@@ -106,7 +109,7 @@ func (s *Settings) Connect(ctx context.Context) (*Conn, error) {
 // round tries each host once, in the order the settings say: a
 // connection kept, or why each was not; or a refusal not to be retried,
 // or a failure of the settings' TLS.
-func (s *Settings) round(ctx context.Context) (*Conn, []tried, error) {
+func (s *Settings) round(ctx context.Context, refused *goneSet) (*Conn, []tried, error) {
 	hosts := append([]Host(nil), s.Hosts...)
 	if s.LoadBalance == LoadBalanceRandom {
 		shuffle(hosts, shuffleSeed())
@@ -121,7 +124,11 @@ func (s *Settings) round(ctx context.Context) (*Conn, []tried, error) {
 
 	for _, host := range hosts {
 		for _, t := range s.targets(ctx, host, config) {
-			c, failure := s.try(ctx, host, t)
+			c, failure := s.try(ctx, host, t, refused)
+			if c == nil {
+				c, failure = s.followed(ctx, failure, config, refused)
+			}
+
 			if c != nil {
 				return c, nil, nil
 			}
@@ -140,12 +147,16 @@ func (s *Settings) round(ctx context.Context) (*Conn, []tried, error) {
 // try connects to host at t: a connection, or why there is none. A server
 // found gone, TBS01 or TBR04, is passed, its failure given, and never
 // tried again, nor one whose connection said so after.
-func (s *Settings) try(ctx context.Context, host Host, t hostTarget) (*Conn, *Error) {
+func (s *Settings) try(ctx context.Context, host Host, t hostTarget, refused *goneSet) (*Conn, *Error) {
 	if t.failure != nil {
 		return nil, t.failure
 	}
 
 	if failure, ok := s.gone.of(t.at); ok {
+		return nil, failure
+	}
+
+	if failure, ok := refused.of(t.at); ok {
 		return nil, failure
 	}
 
@@ -159,6 +170,10 @@ func (s *Settings) try(ctx context.Context, host Host, t hostTarget) (*Conn, *Er
 	failure := asError(err)
 	if isGone(failure) {
 		s.gone.add(t.at, failure)
+	}
+
+	if failure.SQLState == sqlstateRangeNotAsked {
+		refused.add(t.at, failure)
 	}
 
 	return nil, failure
@@ -270,6 +285,9 @@ func (s *Settings) attempt(ctx context.Context, host Host, target Target) (*Conn
 	}
 
 	offer.Database, offer.Role = s.Database, s.Role
+	if s.Range != 0 {
+		offer = offer.WithRange(s.Range)
+	}
 
 	config := &Config{Timeouts: Timeouts{Connect: s.ConnectTimeout}, Offer: &offer}
 
@@ -371,7 +389,8 @@ func (s *Settings) ofRole(ctx context.Context, c *Conn) error {
 // socket uses no TLS, so they need no authority trusted, whatever the
 // mode.
 func (s *Settings) tlsConfigOf(hosts []Host) (*tls.Config, error) {
-	if !slices.ContainsFunc(hosts, func(h Host) bool { return h.Path == "" }) {
+	// A range named may send the connection on to a node over TCP.
+	if s.Range == 0 && !slices.ContainsFunc(hosts, func(h Host) bool { return h.Path == "" }) {
 		return nil, nil //nolint:nilnil // No TLS is no configuration and no failure.
 	}
 

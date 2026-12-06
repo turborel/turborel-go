@@ -250,7 +250,7 @@ func assertDefaultOffer(t *testing.T) {
 	t.Helper()
 
 	all := Capabilities()
-	if len(all) != 25 || all[0] != CapabilityNotices || all[24] != CapabilityScroll {
+	if len(all) != 26 || all[0] != CapabilityNotices || all[25] != CapabilityRange {
 		t.Errorf("capabilities %q", all)
 	}
 
@@ -258,7 +258,7 @@ func assertDefaultOffer(t *testing.T) {
 	asked := d.Capabilities
 
 	if slices.Contains(asked, CapabilityCompression) || !slices.Contains(asked, CapabilityDeclaredTypes) ||
-		!slices.Contains(asked, CapabilityScroll) || len(asked) != 24 || d.CompressFrom != 1024 {
+		!slices.Contains(asked, CapabilityRange) || len(asked) != 25 || d.CompressFrom != 1024 {
 		t.Errorf("default offer %+v", d)
 	}
 }
@@ -267,7 +267,7 @@ func assertDefaultOffer(t *testing.T) {
 //
 // Verifies: [CLIENT What a connection asks for] by default every
 // capability but compression, in the protocol's order, `declared-types`,
-// `parameter-modes`, `debugger`, `columns`, `database`, `role` and `scroll` among
+// `parameter-modes`, `debugger`, `columns`, `database`, `role`, `scroll` and `range` among
 // them [PROTOCOL Capabilities]; an offer of none; one of compression added
 // once; connection attributes added. A connection waits 30 seconds to
 // connect and log in, and without limit after, by default [CLIENT
@@ -280,7 +280,7 @@ func TestOffers(t *testing.T) {
 	d := DefaultOffer()
 
 	z := d.Compressed().Compressed()
-	if n := len(z.Capabilities); n != 25 || len(NoOffer().Capabilities) != 0 {
+	if n := len(z.Capabilities); n != 26 || len(NoOffer().Capabilities) != 0 {
 		t.Errorf("compressed offer of %d", n)
 	}
 

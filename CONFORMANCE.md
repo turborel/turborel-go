@@ -57,10 +57,10 @@ The same in every driver; the status of each row is in its table.
 
 | Part | Rows |
 |---|---|
-| The protocol | 316 |
+| The protocol | 317 |
 | The client library | 111 |
-| Settings, pipelines and pools | 94 |
-| All but the standard API | 521 |
+| Settings, pipelines and pools | 98 |
+| All but the standard API | 526 |
 
 ---
 
@@ -333,6 +333,7 @@ they follow Turborel's RULES.md D89 and `src/json/binary.rs`.
 | P-CAP-24 | `database` *(extension)*: asked to say Hello names its database, tag 21, which every server of the release reads, granted or not | `[PROTOCOL Capabilities]` | done |
 | P-CAP-25 | `role` *(extension)*: asked to say Hello and ChangeUser name the role the session sets, tag 22, which every server of the release reads, granted or not | `[PROTOCOL Capabilities]` | done |
 | P-CAP-26 | `scroll` *(extension)*: a query's cursor opened scrollable, tag 23 on Execute, and moved by a Fetch's orientation, tag 24 | `[PROTOCOL Capabilities]` | done |
+| P-CAP-27 | `range` *(extension)*: asked in every Hello, whether or not the settings name a range, so a compute node or follower whose range keeps bounds serves the connection; one that does not ask is refused there before the user is proved with SQLSTATE 08T04 (Turborel's RULES.md D3610, D3619) | `[PROTOCOL Capabilities]` | done |
 
 ### The end of a connection
 
@@ -626,7 +627,7 @@ they follow Turborel's RULES.md D89 and `src/json/binary.rs`.
 | P-ERRN-15 | SQLSTATE TB918, "The memory budget is spent, a buffer pool has no frame free, a recursive query takes more iterations than EXECUTOR.MAX_ITERATIONS, or a user runs as many statements as its STATEMENT LIMIT allows" (Appendix A): the statement failed, the connection kept, never run again on the driver's own | `[PROTOCOL Errors and notices]` | done |
 | P-ERRN-16 | SQLSTATEs TB910 "The Rust API was misused, or a defect, or a registered vector distance function that breaks its contract; or a change of a replica group ALTER DATABASE refuses, REPLICATION MEMBERS of a database no server can make a group, keeping fewer than half the group's members, rounded up, or adding a member numbered no higher than every number the group has given, and PRIMARY TO of a database kept by no group or while a change of the members or a hand-over is pending (ALTER DATABASE)", TB912 "Refused by the transaction policy", TB914 "A table damaged by a change that could not be undone", TB915 "A file could not be read, written or synced" and TB916 "Stored data failed its checksum or format" (Appendix A): each given whole as the server sent it, never of class 08, the connection kept, never retried | `[PROTOCOL Errors and notices]` | done |
 | P-ERRN-17 | Class 25: 25000 "Invalid transaction state", 25001 "Invalid transaction state: active SQL-transaction, of SET ROLE", 25006 "Invalid transaction state: read-only SQL-transaction, of TRUNCATE TABLE and MERGE, and of every change while DATABASE.READ_ONLY is ON; other changes in a READ ONLY transaction are 25000" (Appendix A): given as the server sent it, the connection and the transaction's state as the Error's active flag says, never retried | `[PROTOCOL Errors and notices]` | done |
-| P-ERRN-18 | SQLSTATE 28T02, SQLCODE -104, "Invalid authorization specification: a cluster node's certificate binds it, or binds the node asked, to other ranges than the one a request or CLUSTER.RANGES names" (Appendix A), which a statement on a compute node may meet. An Error of class 28 with SQLCODE -919 ends the connection, at login and when the session's user is dropped (28000). A statement's class 28 has another SQLCODE and leaves the connection, as 28T02 and the 28000 of SET SESSION AUTHORIZATION do, so the driver keeps the connection after either (Turborel RULES.md D3720). It is given whole and never retried on the driver's own, as a certificate does not change by itself | `[PROTOCOL Errors and notices]` | done |
+| P-ERRN-18 | SQLSTATE 28T02, SQLCODE -104, "Invalid authorization specification: a cluster node's certificate binds it, or binds the node asked, to other ranges than the one a request or CLUSTER.RANGES names" (Appendix A), which a statement on a compute node may meet. An Error of class 28 with SQLCODE -919 ends the connection, at login and when the session's user is dropped (28000). A statement's class 28 has another SQLCODE and leaves the connection, as 28T02 and the 28000 of SET SESSION AUTHORIZATION do, so the driver keeps the connection after either (Turborel's RULES.md D3720). It is given whole and never retried on the driver's own, as a certificate does not change by itself | `[PROTOCOL Errors and notices]` | done |
 
 ### Sample frames
 
@@ -878,6 +879,8 @@ From `doc/client/04-library-connections.md`, Connection Settings, Pipelines and 
 | C-OPT-24 | `database`: the database of those the server serves, an identifier *(extension)*; none, the server's default | `[CLIENT Where settings come from]` | done |
 | C-OPT-25 | `role`: the role the session sets as it signs in, as SET ROLE of it would *(extension)*; none, the user's default role | `[CLIENT Where settings come from]` | done |
 | C-OPT-26 | TURBOREL_DATABASE and TURBOREL_ROLE | `[CLIENT Where settings come from]` | done |
+| C-OPT-28 | `range`: the range of a cluster the connection is for, a whole number from 1, sent as Hello's attribute `range` *(extension)*; none, no attribute; a server that is no node of a cluster refuses it with SQLSTATE 08004 | `[CLIENT Where settings come from]` | done |
+| C-OPT-29 | TURBOREL_RANGE | `[CLIENT Where settings come from]` | done |
 
 ### The connection URI
 
@@ -921,6 +924,8 @@ From `doc/client/04-library-connections.md`, Connection Settings, Pipelines and 
 | C-HOSTS-11 | A server that answers SQLSTATE TBS01 is passed for the next host, as one gone: with several hosts, connecting or a pool's next connection moves to the next, never sending to that server again on its own; the decision is by SQLSTATE TBS01 alone, never by SQLCODE, as -917 is also every class 25 state, a backup's 25000 refusal of a change among them, whose server is healthy | `[CLIENT Several servers]` | done |
 | C-HOSTS-12 | A server that answers SQLSTATE TBR04, a member removed from its group, is passed for the next host, as one gone: with several hosts, connecting or a pool's next connection moves to the next, never sending to that server again on its own; the decision is by SQLSTATE TBR04 alone, never by SQLCODE, as -917 is also every class 25 state, a backup's 25000 refusal of a change among them, whose server is healthy | `[CLIENT Several servers]` | done |
 | C-HOSTS-13 | "A login refused with 53100 while the database waits for room under its STORAGE.MAX_BYTES to be opened again is no such moment's wait, as it lasts until an operator raises the limit or frees files, so a client passes to its next host and does not make the round again for it" (The Native Protocol; Turborel's RULES.md D3641): decided by SQLSTATE 53100 at login alone | `[CLIENT Several servers]` | done |
+| C-HOSTS-14 | A refusal of SQLSTATE 08T03 whose detail, tag 8, names a host and a port, an IPv6 address in brackets, is followed at once: that address is connected to next, with the same settings and its certificate verified for the host the address names, as far as three times in a row, before the next host of the settings; an 08T03 with no detail, or a fourth, is a refusal like any other (Turborel's RULES.md D3610) | `[CLIENT Several servers]` | done |
+| C-HOSTS-15 | A refusal of SQLSTATE 08T04, a range that keeps bounds and a client that did not ask for `range`, is given as the server told it and is never made again in a later round; with several hosts the next is tried (Turborel's RULES.md D3619) | `[CLIENT Several servers]` | done |
 
 ### TLS by mode
 

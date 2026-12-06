@@ -40,22 +40,23 @@ type Identity struct{ /* unexported */ }
 func IdentityFromPEM(chain, key []byte) (*Identity, error)
 func IdentityFromDER(chain [][]byte, key []byte) (*Identity, error)
 type Settings struct {
-	Hosts           []Host
-	User            string
-	Password        string
-	HasPassword     bool
+	Hosts             []Host
+	User              string
+	Password          string
+	HasPassword       bool
 	TLSMode           TLSMode
 	ChannelBinding    ChannelBinding
 	HasChannelBinding bool
 	ApplicationName   string
-	ConnectTimeout  time.Duration
-	Passfile        string
-	Target          TargetRole
-	LoadBalance     LoadBalance
-	TLS             TLSFiles
-	KeyCache        *KeyCache
-	Database        string
-	Role            string
+	ConnectTimeout    time.Duration
+	Passfile          string
+	Target            TargetRole
+	LoadBalance       LoadBalance
+	TLS               TLSFiles
+	KeyCache          *KeyCache
+	Database          string
+	Role              string
+	Range             uint64
 }
 func Resolve(explicit Options) (*Settings, error)
 func ResolveIn(explicit Options, variable func(name string) (string, bool)) (*Settings, error)
@@ -119,7 +120,7 @@ with no INFORMATION_SCHEMA.REPLICAS taking changes.
 
 | SQLSTATE | When |
 |---|---|
-| 08001 | SQLCODE -919: a setting that cannot be read, as an `application_name` longer than 1024 bytes, refused before any connection, a TLS version not 1.2 or 1.3, or a key exchange list of no group, a name no group has, a group twice, or none crypto/tls offers; a service file unread, malformed, or without the section; no user; no server kept, the message naming each address and why |
+| 08001 | SQLCODE -919: a setting that cannot be read, as an `application_name` longer than 1024 bytes, refused before any connection, a `range` not a whole number from 1, a TLS version not 1.2 or 1.3, or a key exchange list of no group, a name no group has, a group twice, or none crypto/tls offers; a service file unread, malformed, or without the section; no user; no server kept, the message naming each address and why |
 | 28000 | SQLCODE -919: channel binding required by a connection that cannot bind; a password over plain TCP; the last server tried refused the user |
 | 08T02 | SQLCODE -919: of one address, the server's database still opened again in place when the rounds the connect timeout allows have ended; `DBConnector` gives it wrapping `driver.ErrBadConn` |
 | 0P000 | The role named is none, or granted neither to the user nor to PUBLIC; no connection is made |
@@ -136,6 +137,14 @@ settings pass it for the next host from then on, a pool's next
 connection too, giving its failure where it is the only one. A login
 refused with 53100, the database waiting for room under its
 STORAGE.MAX_BYTES, passes to the next host and makes no round again.
+Each connection asks for `range`, and with `Range` set names it, as
+Hello's attribute `range`. A refusal of 08T03 whose detail is a host and
+a port, an IPv6 address in brackets, is connected to next, at once, TLS
+verifying the certificate for that host, as far as three times in a
+row; one of no detail or no port, or a fourth, is a refusal like any
+other. A refusal of 08T04 is passed for the next host and not tried
+again in a later round of the same connect (Turborel's RULES.md D3610,
+D3619).
 
 ## EXAMPLES
 

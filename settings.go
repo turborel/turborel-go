@@ -41,6 +41,7 @@ const (
 	OptionServerName      = "server_name"
 	OptionDatabase        = "database"
 	OptionRole            = "role"
+	OptionRange           = "range"
 )
 
 // OptionKeys gives every setting's name.
@@ -49,7 +50,7 @@ func OptionKeys() []string {
 		OptionHost, OptionPort, OptionUser, OptionPassword, OptionTLSMode, OptionChannelBinding, OptionApplicationName,
 		OptionConnectTimeout, OptionService, OptionServiceFile, OptionPassfile, OptionTarget, OptionLoadBalance,
 		OptionTLSRoots, OptionTLSSystemRoots, OptionTLSCertificate, OptionTLSKey, OptionServerName,
-		OptionDatabase, OptionRole, OptionTLSLeastVersion, OptionTLSKeyExchange,
+		OptionDatabase, OptionRole, OptionTLSLeastVersion, OptionTLSKeyExchange, OptionRange,
 	}
 }
 
@@ -72,6 +73,7 @@ func EnvironmentVariables() [][2]string {
 		{"TURBOREL_PASSFILE", OptionPassfile},
 		{"TURBOREL_DATABASE", OptionDatabase},
 		{"TURBOREL_ROLE", OptionRole},
+		{"TURBOREL_RANGE", OptionRange},
 	}
 }
 
@@ -257,6 +259,9 @@ type Settings struct {
 	// Role is the role the session sets as it signs in, as SET ROLE of it
 	// would; empty, the user's default role *(extension)*.
 	Role string
+	// Range is the range of a cluster the connection is for, a whole
+	// number from 1; 0, none *(extension)*.
+	Range uint64
 	// KeyCache keeps the SCRAM keys of the settings' connections, so a
 	// connection again skips their derivation; shared by copies of the
 	// settings.
@@ -532,6 +537,7 @@ func (s *Settings) readWords(o Options) error {
 			return readChoice(o, OptionChannelBinding, channelBindings(), &s.ChannelBinding)
 		},
 		func() error { return readSeconds(o, &s.ConnectTimeout) },
+		func() error { return readRange(o, &s.Range) },
 		func() error { return readChoice(o, OptionTarget, targetRoles(), &s.Target) },
 		func() error { return readChoice(o, OptionLoadBalance, loadBalances(), &s.LoadBalance) },
 		func() error { return readChoice(o, OptionTLSSystemRoots, booleans(), &s.TLS.SystemRoots) },
