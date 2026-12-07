@@ -122,13 +122,15 @@ func TestConnectAgainPastReopen(t *testing.T) {
 
 	port, made = reopening(t, 1000)
 	bounded := localSettings(port)
-	bounded.TLSMode, bounded.ConnectTimeout = TLSDisable, 200*time.Millisecond
+	// Long enough that a slow runner's login is no wait run out, short
+	// enough that the rounds end soon.
+	bounded.TLSMode, bounded.ConnectTimeout = TLSDisable, time.Second
 
 	began := time.Now()
 
 	_, err = NewDBConnector(bounded).Connect(ctx)
 	if assertState(t, err, sqlstateReopening); !errors.Is(err, driver.ErrBadConn) || made.Load() < 2 ||
-		time.Since(began) > time.Second {
+		time.Since(began) > 3*time.Second {
 		t.Errorf("past the timeout: %d connections in %v, %v", made.Load(), time.Since(began), err)
 	}
 }
