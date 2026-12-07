@@ -3,7 +3,9 @@ package turborel
 // Connecting again to a server whose database is opened again in place
 // [CLIENT Several servers]. Such a server refuses a login with SQLSTATE
 // 08T02 until the database is open, as its node starts, is deposed or
-// takes over, and then takes it. So a round of the hosts that kept none,
+// takes over, and then takes it; so does a replica's server whose
+// database was made anew, or whose log was lost, until its group's state
+// is installed. So a round of the hosts that kept none,
 // one of them refusing so, is made again within the connect timeout. Each
 // wait is the longer of twice the one before and the time the round
 // took, so the rounds cost the server no more than half the time, and the

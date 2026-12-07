@@ -122,13 +122,14 @@ with no INFORMATION_SCHEMA.REPLICAS taking changes.
 |---|---|
 | 08001 | SQLCODE -919: a setting that cannot be read, as an `application_name` longer than 1024 bytes, refused before any connection, a `range` not a whole number from 1, a TLS version not 1.2 or 1.3, or a key exchange list of no group, a name no group has, a group twice, or none crypto/tls offers; a service file unread, malformed, or without the section; no user; no server kept, the message naming each address and why |
 | 28000 | SQLCODE -919: channel binding required by a connection that cannot bind; a password over plain TCP; the last server tried refused the user |
-| 08T02 | SQLCODE -919: of one address, the server's database still opened again in place when the rounds the connect timeout allows have ended; `DBConnector` gives it wrapping `driver.ErrBadConn` |
+| 08T02 | SQLCODE -919: of one address, the server's database still opened again in place, or a replica's database made anew or whose log was lost still awaiting its group's state, when the rounds the connect timeout allows have ended; `DBConnector` gives it wrapping `driver.ErrBadConn` |
 | 0P000 | The role named is none, or granted neither to the user nor to PUBLIC; no connection is made |
 | 08006 | SQLCODE -919: a TLS file that cannot be read; verify-ca or verify-full with no authority trusted, saying to name `tls_roots` or `tls_system_roots`, or a weaker mode knowingly; a handshake that fails, of a certificate that does not verify saying to trust its authority by `tls_roots` or name a weaker mode knowingly, and of a server offering no TLS to offer it or name `disable` or `prefer` knowingly; a client certificate with no key |
 
 Of one address tried, its own failure is given. A round of the hosts
 that kept none, one refusing with 08T02 as its database is opened again
-in place, is made again after a wait, each wait twice the one before and
+in place, or as a replica's database made anew or whose log was lost
+awaits its group's state, is made again after a wait, each wait twice the one before and
 at least as long as the round took and 1 ms, while the wait ends within
 `ConnectTimeout` from the first round; with a `ConnectTimeout` of 0, no
 round is made again. A context done ends the waiting with the round's

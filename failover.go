@@ -64,8 +64,8 @@ type tried struct {
 // settings say, that can be reached, logs the user in and is of the role
 // asked. It fails with a server's refusal not to be retried, SQLSTATE
 // 08T01, as it told it, no host after it tried. Else, the round of the
-// hosts made again while one refuses as its database is opened again,
-// 08T02, and the connect timeout allows, with the one server's failure,
+// hosts made again while one refuses as its database is opened again or
+// awaits its group's state, 08T02, and the connect timeout allows, with the one server's failure,
 // if there was one; else with SQLSTATE 08001, saying why each was not
 // kept, of the last one's SQLSTATE where that was a refusal of the user
 // (class 28); or with SQLSTATE 28000 before any connection, for a channel

@@ -122,7 +122,7 @@ Every failure is an `*Error`, found by `errors.As`. One of a connection
 lost before the call wraps `driver.ErrBadConn` too, so `database/sql`
 takes another connection, as does a login the server rejected to be
 made again (SQLSTATE 08004), or refused while its database is opened
-again in place (08T02) past the rounds the connect timeout allows. A
+again in place or awaits its group's state (08T02) past the rounds the connect timeout allows. A
 commit in doubt (08007) wraps none, so `database/sql` never tries it on
 another connection, and the program decides whether it committed.
 
