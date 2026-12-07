@@ -129,9 +129,7 @@ func (p *Pipeline) Run(ctx context.Context) ([]Piped, error) {
 		sent = guarded(sent)
 	}
 
-	if err := c.releaseDropped(ctx); err != nil {
-		return nil, err
-	}
+	c.releaseDropped(ctx)
 
 	defer c.during(ctx)()
 

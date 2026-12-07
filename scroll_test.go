@@ -153,3 +153,37 @@ func TestScrollNeedsGrant(t *testing.T) {
 		t.Errorf("NEXT gave %+v, %v", b, err)
 	}
 }
+
+// TestScrollCursorNumbers refuses a scrollable cursor of a number but 0
+// without cursors granted, and a request the connection cannot send.
+//
+// Verifies: [CLIENT Prepared statements] OpenScrollable and FetchScrolled
+// of a cursor other than 0 need cursors granted, refused before anything
+// is sent; a lost connection fails each [PROTOCOL Capabilities].
+func TestScrollCursorNumbers(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	c := openGranted(t, []string{CapabilityScroll}, func(*fake) {})
+	st := &Statement{}
+
+	_, err := c.OpenScrollable(ctx, st, 1, nil, 1)
+	if err == nil || !strings.Contains(err.Error(), "did not grant cursors") {
+		t.Errorf("OpenScrollable of cursor 1 gave %v", err)
+	}
+
+	_, err = c.FetchScrolled(ctx, st, 1, Last(), 1)
+	if err == nil || !strings.Contains(err.Error(), "did not grant cursors") {
+		t.Errorf("FetchScrolled of cursor 1 gave %v", err)
+	}
+
+	c.lost = broken("lost")
+
+	if _, err := c.OpenScrollable(ctx, st, 0, nil, 1); err == nil {
+		t.Error("a lost connection opened a cursor")
+	}
+
+	if _, err := c.FetchScrolled(ctx, st, 0, Last(), 1); err == nil {
+		t.Error("a lost connection fetched")
+	}
+}

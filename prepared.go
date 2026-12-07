@@ -62,9 +62,7 @@ type Batch struct {
 // Prepare prepares sql, its dynamic parameters written `?`, under the
 // connection's next number.
 func (c *Conn) Prepare(ctx context.Context, sql string) (*Statement, error) {
-	if err := c.releaseDropped(ctx); err != nil {
-		return nil, err
-	}
+	c.releaseDropped(ctx)
 
 	number := c.nextStatement
 	c.nextStatement++
@@ -106,9 +104,7 @@ func (c *Conn) prepared() (*Statement, error) {
 // rows, or another statement's completion; under autocommit its own
 // transaction.
 func (c *Conn) Execute(ctx context.Context, st *Statement, values []Value) (*Outcome, error) {
-	if err := c.releaseDropped(ctx); err != nil {
-		return nil, err
-	}
+	c.releaseDropped(ctx)
 
 	defer c.during(ctx)()
 
@@ -147,9 +143,7 @@ func (c *Conn) OpenCursorNumbered(
 		return nil, err
 	}
 
-	if err := c.releaseDropped(ctx); err != nil {
-		return nil, err
-	}
+	c.releaseDropped(ctx)
 
 	defer c.during(ctx)()
 
@@ -181,9 +175,7 @@ func (c *Conn) FetchNumbered(ctx context.Context, st *Statement, cursor, rows ui
 		return nil, err
 	}
 
-	if err := c.releaseDropped(ctx); err != nil {
-		return nil, err
-	}
+	c.releaseDropped(ctx)
 
 	defer c.during(ctx)()
 
@@ -219,9 +211,7 @@ func (c *Conn) Describe(ctx context.Context, st *Statement) (*Statement, error) 
 		return nil, err
 	}
 
-	if err := c.releaseDropped(ctx); err != nil {
-		return nil, err
-	}
+	c.releaseDropped(ctx)
 
 	defer c.during(ctx)()
 
@@ -246,9 +236,7 @@ func (c *Conn) DescribeCursor(ctx context.Context, st *Statement, cursor uint32)
 		return nil, err
 	}
 
-	if err := c.releaseDropped(ctx); err != nil {
-		return nil, err
-	}
+	c.releaseDropped(ctx)
 
 	defer c.during(ctx)()
 

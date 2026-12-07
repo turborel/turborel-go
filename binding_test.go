@@ -6,6 +6,7 @@ import (
 	"crypto/sha512"
 	"crypto/tls"
 	"hash"
+	"net"
 	"testing"
 )
 
@@ -131,5 +132,15 @@ func TestChannelOfState(t *testing.T) {
 
 	if c := channelOfState(tls.ConnectionState{Version: tls.VersionTLS12}); c.Exporter != nil || c.Certificate != nil {
 		t.Errorf("TLS 1.2 without a certificate: %+v", c)
+	}
+
+	// ChannelOf of a TLS stream whose handshake has not run binds nothing.
+	client, server := net.Pipe()
+
+	t.Cleanup(func() { _ = client.Close(); _ = server.Close() })
+
+	if c := ChannelOf(tls.Client(client, &tls.Config{ServerName: "x", MinVersion: tls.VersionTLS13})); c.Exporter != nil ||
+		c.Certificate != nil {
+		t.Errorf("a TLS stream not begun: %+v", c)
 	}
 }

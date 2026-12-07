@@ -64,11 +64,12 @@ func (c *Conn) hold(st *Statement) {
 }
 
 // releaseDropped deallocates each statement the program let go of, of the
-// connection's numbering now; one the server no longer holds, as after a
-// Reset, is no failure.
-func (c *Conn) releaseDropped(ctx context.Context) error {
+// connection's numbering now. A refusal that keeps the connection, of a
+// statement already gone or of a cursor still open, leaves it the
+// server's to end; one that loses it fails the request that follows.
+func (c *Conn) releaseDropped(ctx context.Context) {
 	if c.drops == nil {
-		return nil
+		return
 	}
 
 	c.drops.mu.Lock()
@@ -77,20 +78,14 @@ func (c *Conn) releaseDropped(ctx context.Context) error {
 	c.drops.mu.Unlock()
 
 	for _, d := range list {
-		if d.epoch != c.epoch || d.freed.Load() {
+		if d.epoch != c.epoch || d.freed.Load() || c.lost != nil {
 			continue
 		}
 
 		d.freed.Store(true)
 
-		// A refusal that keeps the connection, of a statement already gone
-		// or of a cursor still open, leaves it the server's to end.
-		if err := c.completed(ctx, deallocateRequest{statement: d.number}); err != nil && c.lost != nil {
-			return err
-		}
+		_ = c.completed(ctx, deallocateRequest{statement: d.number}) // As said above.
 	}
-
-	return nil
 }
 
 // renumbered begins a new numbering of statements, as a pool's reset

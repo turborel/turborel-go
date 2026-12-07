@@ -92,9 +92,7 @@ func (c *Conn) OpenScrollable(
 		return nil, err
 	}
 
-	if err := c.releaseDropped(ctx); err != nil {
-		return nil, err
-	}
+	c.releaseDropped(ctx)
 
 	defer c.during(ctx)()
 
@@ -127,9 +125,7 @@ func (c *Conn) FetchScrolled(
 		return nil, err
 	}
 
-	if err := c.releaseDropped(ctx); err != nil {
-		return nil, err
-	}
+	c.releaseDropped(ctx)
 
 	defer c.during(ctx)()
 
