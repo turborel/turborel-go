@@ -8,6 +8,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # No release under 14 days old is proposed (RULES.md R-DEP-4).
+    cooldown:
+      default-days: 14
     labels: ["dependencies"]
     commit-message:
       prefix: build
@@ -15,6 +18,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # No release under 14 days old is proposed (RULES.md R-DEP-4).
+    cooldown:
+      default-days: 14
     labels: ["dependencies"]
     commit-message:
       prefix: ci
