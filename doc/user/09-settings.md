@@ -104,10 +104,14 @@ connection opens, as the range of a cluster the connection is for. A
 node of the cluster that does not write that range refuses with 08T03
 and the address of the node that does, which is connected to at once,
 as far as three times in a row, before the next host; a server that is
-no node of a cluster refuses it with 08004. A node whose range keeps
-bounds refuses a connection that did not ask for `range` with 08T04,
-which is passed for the next host and not tried again in a later round
-(Turborel's RULES.md D3610, D3619).
+no node of a cluster refuses it with 08004. Each range is a database of
+its own on a compute node or follower, named `RANGE_` and its number,
+so a connection may name it as its database instead, as
+`turborel://app@follower1:7422/RANGE_1`. One that names no range and no
+database enters the node's default range, CLUSTER.DEFAULT_RANGE, or the
+node's only range; a node of several ranges and no default refuses it
+with 08T05, its message naming the ranges the node serves, and the next
+host is tried as for any refusal (Turborel's RULES.md D3610, D3619).
 
 ```go
 options.Set(turborel.OptionTarget, "read-only")

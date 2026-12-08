@@ -333,7 +333,7 @@ they follow Turborel's RULES.md D89 and `src/json/binary.rs`.
 | P-CAP-24 | `database` *(extension)*: asked to say Hello names its database, tag 21, which every server of the release reads, granted or not | `[PROTOCOL Capabilities]` | done |
 | P-CAP-25 | `role` *(extension)*: asked to say Hello and ChangeUser name the role the session sets, tag 22, which every server of the release reads, granted or not | `[PROTOCOL Capabilities]` | done |
 | P-CAP-26 | `scroll` *(extension)*: a query's cursor opened scrollable, tag 23 on Execute, and moved by a Fetch's orientation, tag 24 | `[PROTOCOL Capabilities]` | done |
-| P-CAP-27 | `range` *(extension)*: asked in every Hello, whether or not the settings name a range, so a compute node or follower whose range keeps bounds serves the connection; one that does not ask is refused there before the user is proved with SQLSTATE 08T04 (Turborel's RULES.md D3610, D3619) | `[PROTOCOL Capabilities]` | done |
+| P-CAP-27 | `range` *(extension)*: asked in every Hello, whether or not the settings name a range; a Hello that does not ask is served alike by every node, whatever bounds its range keeps (Turborel's RULES.md D3610, D3619) | `[PROTOCOL Capabilities]` | done |
 
 ### The end of a connection
 
@@ -926,7 +926,7 @@ From `doc/client/04-library-connections.md`, Connection Settings, Pipelines and 
 | C-HOSTS-12 | A server that answers SQLSTATE TBR04, a member removed from its group, is passed for the next host, as one gone: with several hosts, connecting or a pool's next connection moves to the next, never sending to that server again on its own; the decision is by SQLSTATE TBR04 alone, never by SQLCODE, as -917 is also every class 25 state, a backup's 25000 refusal of a change among them, whose server is healthy | `[CLIENT Several servers]` | done |
 | C-HOSTS-13 | "A login refused with 53100 while the database waits for room under its STORAGE.MAX_BYTES to be opened again is no such moment's wait, as it lasts until an operator raises the limit or frees files, so a client passes to its next host and does not make the round again for it" (The Native Protocol; Turborel's RULES.md D3641): decided by SQLSTATE 53100 at login alone | `[CLIENT Several servers]` | done |
 | C-HOSTS-14 | A refusal of SQLSTATE 08T03 whose detail, tag 8, names a host and a port, an IPv6 address in brackets, is followed at once: that address is connected to next, with the same settings and its certificate verified for the host the address names, as far as three times in a row, before the next host of the settings; an 08T03 with no detail, or a fourth, is a refusal like any other (Turborel's RULES.md D3610) | `[CLIENT Several servers]` | done |
-| C-HOSTS-15 | A refusal of SQLSTATE 08T04, a range that keeps bounds and a client that did not ask for `range`, is given as the server told it and is never made again in a later round; with several hosts the next is tried (Turborel's RULES.md D3619) | `[CLIENT Several servers]` | done |
+| C-HOSTS-15 | A refusal of SQLSTATE 08T05, a node of several ranges with no default range and a connection naming no range and no database, is given as the server told it, its message naming the ranges the node serves, and the next host is tried as for any refusal; a connection names a range or a database (RANGE_n) to be served there | `[CLIENT Several servers]` | done |
 
 ### TLS by mode
 

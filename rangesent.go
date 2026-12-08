@@ -13,15 +13,9 @@ import (
 	"strings"
 )
 
-// The SQLSTATEs of a cluster's ranges.
-const (
-	// sqlstateRangeElsewhere sends a connection on to the node that
-	// writes its range, named by the Error's detail.
-	sqlstateRangeElsewhere = "08T03"
-	// sqlstateRangeNotAsked refuses a Hello that did not ask for range,
-	// of a range that keeps bounds: not made again in a later round.
-	sqlstateRangeNotAsked = "08T04"
-)
+// sqlstateRangeElsewhere sends a connection on to the node that writes
+// its range, named by the Error's detail.
+const sqlstateRangeElsewhere = "08T03"
 
 // sends is the most times one host's connection is sent on to another
 // node.
@@ -68,7 +62,7 @@ func hostOfAddress(address string) (Host, bool) {
 // to the node that one sends it on to, as far as sends times; else the
 // last failure. The node is reached as a host of the settings is, TLS
 // verifying the certificate for its name.
-func (s *Settings) followed(ctx context.Context, failure *Error, config *tls.Config, refused *goneSet) (*Conn, *Error) {
+func (s *Settings) followed(ctx context.Context, failure *Error, config *tls.Config) (*Conn, *Error) {
 	for range sends {
 		host, ok := sentOn(failure)
 		if !ok {
@@ -76,7 +70,7 @@ func (s *Settings) followed(ctx context.Context, failure *Error, config *tls.Con
 		}
 
 		for _, t := range s.targets(ctx, host, config) {
-			c, next := s.try(ctx, host, t, refused)
+			c, next := s.try(ctx, host, t)
 			if c != nil {
 				return c, nil
 			}

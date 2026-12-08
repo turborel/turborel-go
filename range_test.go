@@ -141,38 +141,64 @@ func TestRangeSentOn(t *testing.T) {
 	}
 }
 
-// TestRangeNotAsked passes a server refusing as range was not asked, and
-// never tries it again in a later round.
+// TestNoDefaultRange passes a node of several ranges that refuses a
+// connection naming none, as it would any refusal.
 //
-// Verifies: [CLIENT Several servers] SQLSTATE 08T04 is given as the server
-// told it, passed for the next host, and never made again in a later
-// round of the same connect.
-func TestRangeNotAsked(t *testing.T) {
+// Verifies: [CLIENT Several servers] SQLSTATE 08T05, a node of several
+// ranges with no default range and a connection naming no range and no
+// database, is given as the server told it, its message naming the
+// ranges the node serves, and the next host is tried as for any refusal;
+// 08T04, which no server sends any more, is a refusal like any other,
+// tried again in a later round of the same connect (Turborel's RULES.md
+// D3619).
+func TestNoDefaultRange(t *testing.T) {
 	t.Parallel()
+
+	const noDefault, gone = "08T05", "08T04"
+
+	refusing := func(state, message string) func(f *fake) {
+		return func(f *fake) {
+			f.expect(kindHello)
+			f.reply(kindError, func(w *writer) {
+				w.failure(&Error{SQLCode: sqlcodeConnection, SQLState: state, Message: message})
+			})
+		}
+	}
+
+	next := localSettings(listen(t, refusing(noDefault, "ranges 1, 2")), listen(t, greeted(nil)))
+	next.TLSMode = TLSDisable
+
+	c, err := next.Connect(context.Background())
+	if err != nil {
+		t.Fatalf("the next host after 08T05: %v", err)
+	}
+
+	_ = c.Close()
+
+	alone := localSettings(listen(t, refusing(noDefault, "ranges 1, 2")))
+	alone.TLSMode = TLSDisable
+
+	_, err = alone.Connect(context.Background())
+	if assertState(t, err, noDefault); err == nil || asError(err).Message != "ranges 1, 2" {
+		t.Errorf("08T05 alone gave %v", err)
+	}
 
 	var made atomic.Int32
 
-	notAsked := listen(t, func(f *fake) {
+	old := listen(t, func(f *fake) {
 		made.Add(1)
-		rejected(sqlstateRangeNotAsked)(f)
+		rejected(gone)(f)
 	}, func(f *fake) {
 		made.Add(1)
 		greeted(nil)(f)
 	})
 	reopened, _ := reopening(t, 1)
-	s := localSettings(notAsked, reopened)
+	s := localSettings(old, reopened)
 	s.TLSMode = TLSDisable
 
-	c, err := s.Connect(context.Background())
-	if err != nil || made.Load() != 1 {
-		t.Fatalf("after %d tries of the server refusing 08T04: %v", made.Load(), err)
+	if c, err := s.Connect(context.Background()); err != nil || made.Load() != 2 {
+		t.Errorf("08T04's server tried %d times: %v", made.Load(), err)
+	} else {
+		_ = c.Close()
 	}
-
-	_ = c.Close()
-
-	alone := localSettings(listen(t, rejected(sqlstateRangeNotAsked)))
-	alone.TLSMode = TLSDisable
-
-	_, err = alone.Connect(context.Background())
-	assertState(t, err, sqlstateRangeNotAsked)
 }

@@ -143,8 +143,11 @@ Hello's attribute `range`. A refusal of 08T03 whose detail is a host and
 a port, an IPv6 address in brackets, is connected to next, at once, TLS
 verifying the certificate for that host, as far as three times in a
 row; one of no detail or no port, or a fourth, is a refusal like any
-other. A refusal of 08T04 is passed for the next host and not tried
-again in a later round of the same connect (Turborel's RULES.md D3610,
+other. A node of a cluster takes a connection that names no range and
+no database into its default range; a node of several ranges and no
+default refuses it with 08T05, which is passed for the next host as any
+refusal is. A range is a database named `RANGE_` and its number, which
+`Database` may name in place of `Range` (Turborel's RULES.md D3610,
 D3619).
 
 ## EXAMPLES

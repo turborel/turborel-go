@@ -308,7 +308,9 @@ func assertGonePassed(t *testing.T, state string) {
 // back, 40000, 40001 and 40002, leaves no transaction active; TB911, a
 // conflict whose statement was undone, keeps it active; TB918, a budget
 // or limit spent; TB910, TB912, TB914, TB915 and TB916; and class 25,
-// 25000, 25001 and 25006, each the transaction as its active flag says:
+// 25000, 25001, 25006 and 25007, a branch of a transaction over ranges
+// that would change both definitions and rows, each the transaction as
+// its active flag says:
 // every one given whole as the server sent it, never of class 08, the
 // connection kept and not ErrBadConn to database/sql, and nothing run
 // again on the driver's own.
@@ -324,6 +326,7 @@ func TestFailuresKeepConnection(t *testing.T) {
 		{"TB911", -911, true}, {"TB918", -904, true},
 		{"TB910", -910, true}, {"TB912", -912, true}, {"TB914", -914, false}, {"TB915", -915, true},
 		{"TB916", -916, true}, {"25000", -817, true}, {"25001", -817, true}, {"25006", -817, false},
+		{"25007", -817, true},
 	}
 	for _, k := range cases {
 		sent := &Error{SQLCode: k.code, SQLState: k.state, Message: "as the server said", Active: k.active}
