@@ -221,6 +221,13 @@ func (c *Conn) completed(ctx context.Context, req request) error {
 // by Cancel over a connection of its own; of a connection opened over a
 // program's stream, which cannot reach its server again, it gives the
 // connection's waits up instead. The function it gives stops the watch.
+//
+// A Cancel names the session, not a statement, and cancels whatever the
+// session runs as it arrives. So one begun is waited for, until the server
+// has taken it and closed its connection, before the call returns: the
+// statement it meant may have ended first, and the connection's next
+// statement, as a pool's next caller's, is never sent while a Cancel of
+// this one may still arrive.
 func (c *Conn) during(ctx context.Context) func() {
 	if ctx.Done() == nil {
 		return func() {}
@@ -231,13 +238,20 @@ func (c *Conn) during(ctx context.Context) func() {
 		return c.watch(ctx)
 	}
 
+	sent := make(chan struct{})
 	stop := context.AfterFunc(ctx, func() {
+		defer close(sent)
+
 		// Sent once ctx is done, so on a context of ctx's values that is
 		// not; the statement's failure tells whether it was cancelled.
 		_ = canceller.CancelWithin(context.WithoutCancel(ctx), cancelWithin)
 	})
 
-	return func() { stop() }
+	return func() {
+		if !stop() {
+			<-sent
+		}
+	}
 }
 
 // requestAttributes gives the attributes every statement carries, with

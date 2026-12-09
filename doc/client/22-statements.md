@@ -186,7 +186,12 @@ connection.
 
 Each call takes a context; one done while its statement runs cancels it
 on the server, by the protocol's Cancel, and the call's failure has the
-context's error as its cause. A connection opened over a program's
+context's error as its cause. A Cancel names the session, not the
+statement, and cancels what the session runs as it arrives, so a call
+that began one does not return until the server has taken it and
+closed its connection: the statement may have ended first, and the
+connection, a pool's or `database/sql`'s next caller's, runs nothing
+more until then, so a late Cancel never reaches another statement. A connection opened over a program's
 stream, which cannot reach its server again, gives the call up instead,
 the connection lost.
 

@@ -145,4 +145,8 @@ refusal. A connection already lost is closed with no failure.
 A statement a connection runs is cancelled from another goroutine by
 its `Canceller`, over a connection of its own: `Cancel` gives up after
 10 seconds, `CancelWithin` after a limit of its own. The statement fails
-with SQLCODE -920, SQLSTATE TB920.
+with SQLCODE -920, SQLSTATE TB920. A Cancel cancels whatever the session
+runs as it arrives, so a program's own `Canceller` is used while the
+statement it means runs. A call whose context ends waits for the Cancel
+it began to be taken before it returns, so the connection is never
+given to another caller while that Cancel may still arrive.
